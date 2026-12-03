@@ -404,3 +404,24 @@ table.plan .eurh { color: var(--good); font-weight: 700; }
   dominant-baseline: central; pointer-events: none; }
 .names .mname { display: inline; }
 .far .mname { display: none; }
+
+/* Jetzt-Karte und Schichtplan */
+.jetzt { border: 2px solid var(--line); padding: 16px; }
+.jetzt.hot { border-color: #ff5a4d; box-shadow: 0 0 0 1px #ff5a4d inset; }
+.jetzt.soon { border-color: var(--accent); }
+.j-label { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.jetzt.hot .j-label { color: #ff7a6e; }
+.jetzt.soon .j-label { color: var(--accent); }
+.j-place { font-size: 32px; font-weight: 800; line-height: 1.1; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.j-why { font-size: 17px; font-weight: 600; }
+.j-btns { margin-top: 12px; }
+a.btn { text-decoration: none; }
+.plan-tl { list-style: none; margin: 0; padding: 0; }
+.plan-tl li { display: flex; align-items: center; gap: 10px; padding: 10px 0 10px 12px; border-left: 4px solid var(--c, var(--line)); }
+.plan-tl li + li { margin-top: 6px; }
+.plan-tl li.fill { --c: #4f5866; }
+.pl-t { width: 66px; flex: none; font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plan-tl li.fill .pl-t { color: var(--muted); font-size: 14px; }
+.pl-go { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: var(--card2); border: 1px solid var(--line); text-decoration: none; font-size: 20px; }
+.jetzt .sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }

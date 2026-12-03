@@ -484,10 +484,10 @@ function viewToday() {
       <p>2. Trage nach <b>jeder Fahrt</b> den Betrag und den Einstiegsort ein – das dauert 5 Sekunden.</p>
       <p>3. Der <b>Coach</b> zeigt dir danach, wo und wann du am meisten verdienst.</p>
     </section>`;
-    return `${radarBanner(now)}${backupCard(now)}<section class="card center">
+    return `${jetztCard(now)}${backupCard(now)}<section class="card center">
         <p class="muted">Keine Schicht aktiv</p>
         <button class="btn primary big" data-act="shiftStart">Schicht starten</button>
-      </section>${intro}${checklistCard()}${lastCard}`;
+      </section>${planCard(now)}${intro}${checklistCard()}${lastCard}`;
   }
 
   const rides = S.rides.filter(r => r.shiftId === sh.id).sort((a, b) => b.t - a.t);
@@ -537,10 +537,9 @@ function viewToday() {
   const idleCard = S.trip ? '' : idleMin >= 20
     ? `<section class="card hint warn"><h2>Seit ${idleMin} Minuten keine Fahrt</h2>
         <p>Wechsle den Standort. Jetzt gut: <b>${esc(adv.places[0])}</b> oder <b>${esc(adv.places[1])}</b>.</p></section>`
-    : `<section class="card hint"><h2>Tipp für jetzt: ${esc(adv.title)}</h2>
-        <p>${esc(adv.places.join(' · '))}</p></section>`;
+    : '';
 
-  return `${radarBanner(now)}<div class="kpis">
+  return `${jetztCard(now)}<div class="kpis">
       <div class="kpi big">
         <div class="label">Umsatz diese Schicht</div>
         <div class="value">${eur(rev)}</div>
@@ -554,6 +553,7 @@ function viewToday() {
     </div>
     ${actionBlock}
     ${idleCard}
+    ${planCard(now)}
     <section class="card">
       <h2>Fahrten dieser Schicht</h2>
       ${rides.length ? `<ul class="list">${rides.map(r => `<li>
@@ -659,7 +659,10 @@ function wmRadarItems(now) {
   if (now > last + 40 * 60000) return [];
   const list = wm.map(x => `${hhmm(x.close)} ${x.m.kurz} (Platz ${x.m.stand})`).join(' · ');
   const ev = { start: wm[0].open, end: first, titel: `${wm.length} Weihnachtsmärkte schließen`, ort: 'Weihnachtsmärkte', stand: '', groesse: 'XL', art: 'Weihnachtsmarkt' };
-  if (now >= first - 20 * 60000) return [{ ev, kind: 'raus', prio: 3, icon: '🎄', text: 'Jetzt hin: Weihnachtsmärkte schließen', sub: list }];
+  if (now >= first - 20 * 60000) {
+    const next = wm.find(x => now <= x.close + 40 * 60000) || wm[0];
+    return [{ ev, kind: 'raus', prio: 3, icon: '🎄', text: 'Jetzt hin: Weihnachtsmärkte schließen', sub: list, stand: next.m.stand }];
+  }
   return [{ ev, ownSub: true, prio: 1, icon: '🎄', text: `Heute: Weihnachtsmärkte schließen ${hhmm(first)}–${hhmm(last)} Uhr`, sub: list }];
 }
 
@@ -761,13 +764,12 @@ function viewCoach() {
       <p><b>${esc(adv.title)}</b></p>
       <ul class="list">${adv.places.map((p, i) => `<li><span class="rank">${i + 1}</span><div class="grow">${esc(p)}</div></li>`).join('')}</ul>
       <p class="small">${esc(adv.text)}</p>
-      <p class="muted small">Allgemeine Erfahrungswerte. Deine eigenen Zahlen unten sind genauer, sobald genug Fahrten eingetragen sind.</p>
     </section>
     ${season ? `<section class="card hint warn"><h2>Gerade in Köln: ${esc(season.title)}</h2><p>${esc(season.text)}</p></section>` : ''}
-    ${dayTipsCard(now)}
-    ${potentialCard(now)}
-    ${standCard(now)}
     ${myPlanCard(now)}
+    ${standCard(now)}
+    ${potentialCard(now)}
+    ${dayTipsCard(now)}
     ${sourceCard()}
     ${bestCard}
     <section class="card">
@@ -777,8 +779,9 @@ function viewCoach() {
       ${anyHeat ? '' : '<p class="muted small" style="margin-top:10px">Die Tabelle füllt sich mit jeder Schicht.</p>'}
     </section>
     <section class="card">
-      <h2>${TIPS.length} Regeln für mehr Umsatz in Köln</h2>
-      <ol class="tips">${TIPS.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
+      <details class="tips-more"><summary>${TIPS.length} Regeln für mehr Umsatz in Köln</summary>
+        <ol class="tips">${TIPS.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
+      </details>
     </section>`;
 }
 
@@ -1616,6 +1619,136 @@ function radarBanner(now = Date.now()) {
     <span class="more">Radar ›</span></button>`;
 }
 
+/* ---------- „Jetzt“-Karte und Schichtplan ---------- */
+
+const hpByName = name => HP.find(p => p.pos && p.name === name) || null;
+
+// Der beste Platz für eine Uhrzeit: erst deine eigenen Zahlen, sonst die Schätzung aus der Umgebung
+function bestAt(t) {
+  const mb = myBestNow(t);
+  const tops = HAS_UMFELD ? diverse(potentialRanking(t, HP, 40), 3) : [];
+  if (mb) {
+    const alt = tops.find(x => x.p.name !== mb.place);
+    return { place: mb.place, alt: alt ? alt.p.name : '', icon: '⭐', own: true, text: `Dein bester Platz um diese Zeit: ${eur0(mb.perHour)} pro Stunde`, sub: `aus ${mb.rides} eigenen Fahrten` };
+  }
+  if (tops[0]) return { place: tops[0].p.name, alt: tops[1] ? tops[1].p.name : '', icon: '📍', own: false, text: `Viel los um diese Zeit: ${tops[0].pot.why.join(', ')}`, sub: 'Schätzung aus der Umgebung des Platzes' };
+  return null;
+}
+
+// Das Wichtigste für die nächste halbe Stunde: Wohin jetzt?
+function jetztPick(now) {
+  const items = radarItems(now);
+  const hot = items.find(x => x.prio >= 3 && x.stand);
+  if (hot) return { lvl: 'hot', label: 'Jetzt hinfahren', place: hot.stand, why: hot.text, sub: hot.sub, icon: hot.icon };
+  const soon = items.find(x => x.prio === 2 && x.stand && (!x.ev || x.ev.end - 20 * 60000 - now <= 45 * 60000));
+  if (soon) {
+    const at = soon.ev ? soon.ev.end - 20 * 60000 : 0;
+    return { lvl: 'soon', label: at > now ? `Um ${hhmm(at)} dort sein` : 'Gleich wichtig', place: soon.stand, why: soon.text, sub: soon.sub, icon: soon.icon };
+  }
+  const b = bestAt(now);
+  return b ? { lvl: 'tip', label: 'Tipp für jetzt', place: b.place, why: b.text, sub: b.sub, icon: b.icon } : null;
+}
+
+// Große Karte oben auf „Heute“ – mit einem Blick lesbar
+function jetztCard(now) {
+  const j = jetztPick(now);
+  if (!j) return radarBanner(now);
+  const p = hpByName(j.place);
+  const more = radarItems(now).filter(x => x.prio >= 2).length;
+  return `<section class="card jetzt ${j.lvl}">
+    <div class="j-label">${j.icon} ${esc(j.label)}</div>
+    <div class="j-place">${esc(j.place)}</div>
+    <div class="j-why">${esc(j.why)}</div>
+    ${j.sub ? `<div class="sub">${esc(j.sub)}</div>` : ''}
+    <div class="row j-btns">
+      ${p ? `<a class="btn primary" href="${mapsDir(p.pos[0], p.pos[1])}" target="_blank" rel="noopener">🧭 Hinfahren</a>` : ''}
+      <button type="button" class="btn" data-act="goRadar">Radar${more > 1 ? ` (${more})` : ''} ›</button>
+    </div>
+  </section>`;
+}
+
+// Schichtplan: Wo solltest du in den nächsten Stunden wann sein?
+function planStops(now, until) {
+  const stops = [];
+  const d = radar.data;
+  const late = 40 * 60000, early = 20 * 60000;
+  for (const e of (d && d.veranstaltungen) || []) {
+    if (e.abgesagt || e.groesse === 'M') continue;
+    const end = parseLocal(e.beginn) + (e.dauer || 165) * 60000;
+    if (end + late <= now || end - early >= until) continue;
+    stops.push({ t: end - early, until: end + late, place: e.stand, c: evColor(e), icon: e.groesse === 'XL' ? '🔥' : '🎤',
+      text: `${e.titel} (${e.ort}) endet ca. ${hhmm(end)}` });
+  }
+  // Weihnachtsmärkte: je Schlusszeit ein Halt
+  const byClose = {};
+  for (const x of wmToday(now)) {
+    if (x.close + late > now && x.close - early < until) (byClose[x.close] = byClose[x.close] || []).push(x.m);
+  }
+  for (const [k, ms] of Object.entries(byClose)) {
+    const close = +k;
+    stops.push({ t: close - early, until: close + late, place: ms[0].stand, c: 'wm', icon: '🎄',
+      text: (ms.length > 2 ? `${ms.length} Weihnachtsmärkte schließen ${hhmm(close)}` : `Weihnachtsmarkt ${ms.map(m => m.kurz).join(' und ')} schließt ${hhmm(close)}`)
+        + (ms.length > 1 ? `. Auch gut: ${ms.slice(1, 3).map(m => m.stand).join(', ')}` : '') });
+  }
+  // Messe-Schluss 16–19 Uhr (sonntags nicht)
+  if (dow(now) !== 6) {
+    const s16 = new Date(now); s16.setHours(16, 0, 0, 0);
+    const a = s16.getTime(), b = a + 3 * 36e5;
+    for (const m of (d && d.messen) || []) {
+      if (now >= parseLocal(m.von) && now < parseLocal(m.bis) + 864e5 && b > now && a < until) {
+        stops.push({ t: a, until: b, place: 'Messe Nord', c: 'me', icon: '🏢', text: `Messe ${m.titel}: Schluss 16–19 Uhr` });
+      }
+    }
+  }
+  stops.sort((x, y) => x.t - y.t);
+
+  // Lücken ab 45 Minuten füllen: bester Platz für diese Zeit. Geteilt wird dort, wo sich die Tageszeit ändert.
+  const out = [];
+  const CUTS = [4, 9, 12, 16, 20];
+  const nextCut = t => { const x = new Date(t); const n = CUTS.find(c => c > x.getHours()); x.setHours(n === undefined ? 24 : n, 0, 0, 0); return x.getTime(); };
+  const fill = (a, b) => {
+    for (let t = a; b - t >= 45 * 60000;) {
+      const e = Math.min(nextCut(t), b);
+      const best = e - t >= 45 * 60000 ? bestAt((t + e) / 2) : null;
+      const prev = out[out.length - 1];
+      if (best && !(prev && prev.fill && prev.place === best.place && prev.alt === best.alt)) {
+        out.push({ t, fill: true, place: best.place, alt: best.alt, icon: best.icon, own: best.own, text: best.text + (best.alt ? `. Auch gut: ${best.alt}` : '') });
+      }
+      t = e;
+    }
+  };
+  let cur = now;
+  for (const st of stops) {
+    if (st.t > cur) fill(cur, st.t);
+    out.push(st);
+    cur = Math.max(cur, st.until);
+  }
+  fill(cur, until);
+  return out;
+}
+
+function planCard(now) {
+  const until = now + 8 * 36e5;
+  const list = planStops(now, until).slice(0, 8);
+  // Steht der erste Lückenfüller schon groß in der Jetzt-Karte, hier nicht noch einmal zeigen
+  const j = jetztPick(now);
+  if (list[0] && list[0].fill && list[0].t <= now && j && j.lvl === 'tip' && j.place === list[0].place) list.shift();
+  if (!list.length) return '';
+  const fest = list.some(x => !x.fill);
+  return `<section class="card">
+    <h2>🗓️ Dein Plan bis ${hhmm(until)} Uhr</h2>
+    <ol class="plan-tl">${list.map(x => {
+      const p = hpByName(x.place);
+      return `<li class="${x.fill ? 'fill' : 'c-' + x.c}">
+        <span class="pl-t">${x.t <= now ? 'jetzt' : (x.fill ? 'ab ' : '') + hhmm(x.t)}</span>
+        <div class="grow"><b>${x.icon} ${esc(x.place)}</b><div class="sub">${esc(x.text)}</div></div>
+        ${p ? `<a class="pl-go" href="${mapsDir(p.pos[0], p.pos[1])}" target="_blank" rel="noopener" aria-label="Navigation zu ${esc(x.place)}">🧭</a>` : ''}
+      </li>`;
+    }).join('')}</ol>
+    <p class="muted small" style="margin:8px 0 0">${fest ? 'Farbig = fester Termin: Dann kommen dort viele Leute raus. ' : ''}Grau = guter Platz für die Zeit dazwischen (${list.some(x => x.fill && x.own) ? 'aus deinen Fahrten' : 'Schätzung'}).</p>
+  </section>`;
+}
+
 // Reiter „Radar“: alles auf einen Blick
 // Farbe je Ort – gleich in Liste und Zeitstrahl: Stadion grün, Arena rot, Messe blau, Konzerthallen lila
 function evColor(ev) {
@@ -1657,14 +1790,22 @@ function radarRow(x, now) {
     </div></li>`;
 }
 
-// Zeitstrahl: von jetzt bis 2 Uhr nachts – wann kommen wo die Leute raus?
+// Ende des Zeitstrahls: abends bis 2 Uhr nachts, nach Mitternacht bis 6 Uhr früh
+function nightEnd(now) {
+  const d = new Date(now);
+  if (d.getHours() < 6) d.setHours(6, 0, 0, 0);
+  else { d.setDate(d.getDate() + 1); d.setHours(2, 0, 0, 0); }
+  return d.getTime();
+}
+const nightLabel = now => new Date(now).getHours() < 6 ? 'Bis 6 Uhr früh' : 'Bis 2 Uhr nachts';
+
+// Zeitstrahl: von jetzt bis zum Ende der Nacht – wann kommen wo die Leute raus?
 function radarTimeline(now) {
   const d = radar.data;
   if (!d) return '';
   const t0 = new Date(now); t0.setMinutes(0, 0, 0);
   const a = t0.getTime();
-  const e1 = new Date(now); e1.setDate(e1.getDate() + 1); e1.setHours(2, 0, 0, 0);
-  const b = e1.getTime();
+  const b = nightEnd(now);
   const pct = t => Math.max(0, Math.min(100, (t - a) / (b - a) * 100));
   const rows = [];
   for (const e of d.veranstaltungen || []) {
@@ -1684,15 +1825,16 @@ function radarTimeline(now) {
     }
   }
   const wmRow = wmTimelineRow(now);
-  if (wmRow) rows.push(wmRow);
-  if (!rows.length) return `<section class="card"><h2>🕐 Bis 2 Uhr nachts</h2>
-    <p class="muted">Heute keine großen Termine – normaler Betrieb.</p></section>`;
+  if (wmRow && wmRow.hot0 < b) rows.push(wmRow);
+  if (!rows.length) return `<section class="card"><h2>🕐 ${nightLabel(now)}</h2>
+    <p class="muted">Keine großen Termine mehr – normaler Betrieb.</p></section>`;
   rows.sort((x, y) => x.hot0 - y.hot0);
 
   const ticks = [];
+  const step = b - a <= 8 * 36e5 ? 1 : 3;
   for (let t = a + 36e5; t < b; t += 36e5) {
     const h = new Date(t).getHours();
-    if (h % 3 === 0) ticks.push(`<span class="tl-tick${h === 0 ? ' mid' : ''}" style="left:${pct(t)}%">${h}</span>`);
+    if (h % step === 0) ticks.push(`<span class="tl-tick${h === 0 ? ' mid' : ''}" style="left:${pct(t)}%">${h}</span>`);
   }
   const row = r => {
     const l = pct(r.hot0), w = Math.max(1.5, pct(r.hot1) - l);
@@ -1705,7 +1847,7 @@ function radarTimeline(now) {
     </div>`;
   };
   return `<section class="card">
-    <h2>🕐 Bis 2 Uhr nachts</h2>
+    <h2>🕐 ${nightLabel(now)}</h2>
     <div class="tl">
       <div class="tl-ticks">${ticks.join('')}</div>
       <div class="tl-now" style="left:${pct(now)}%"></div>
