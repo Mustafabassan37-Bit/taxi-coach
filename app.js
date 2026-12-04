@@ -609,7 +609,7 @@ function viewCoach() {
       }).join('')).join('')}
     </div>`;
 
-  return `${radarBanner(now)}${getAiKey() ? aiCard() : ''}
+  return `${radarBanner(now)}${aiCard()}
     <section class="card hint">
       <h2>Jetzt: ${DAYS_LONG[dow(now)]}, ${hhmm(now)} Uhr</h2>
       <p><b>${esc(adv.title)}</b></p>
@@ -634,7 +634,7 @@ function viewCoach() {
       <details class="tips-more"><summary>${TIPS.length} Regeln für mehr Umsatz in Köln</summary>
         <ol class="tips">${TIPS.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
       </details>
-    </section>${getAiKey() ? '' : aiCard()}`;
+    </section>`;
 }
 
 /* ---------- Eigener Standort (GPS) ---------- */
@@ -2270,13 +2270,21 @@ function aiCard() {
   const hasKey = !!getAiKey();
   let body;
   if (!hasKey) {
-    body = `<p>Noch nicht eingerichtet. Du brauchst einen eigenen KI-Schlüssel von Anthropic:</p>
-      <ol class="tips">
-        <li>Auf <b>platform.claude.com</b> ein Konto anlegen und etwas Guthaben aufladen.</li>
-        <li>Dort einen „API Key“ erstellen und kopieren.</li>
-        <li>Hier in den Einstellungen einfügen.</li>
-      </ol>
-      <button class="btn" data-act="settings">KI-Schlüssel eintragen</button>`;
+    // Ohne Schlüssel: kurz und ganz oben, damit man den Berater auf jedem Gerät sofort findet
+    return `<section class="card hint">
+      <h2>🤖 KI-Berater</h2>
+      <p>Auf diesem Gerät noch nicht eingerichtet. Der Schlüssel gilt immer nur für ein Gerät.</p>
+      <button class="btn primary" data-act="aiCopy">Kostenlos: Frage für die Claude-App kopieren</button>
+      <button class="btn" data-act="settings" style="margin-top:10px">Eigenen KI-Schlüssel eintragen</button>
+      <details class="tips-more"><summary>So bekommst du einen Schlüssel</summary>
+        <ol class="tips">
+          <li>Auf <b>platform.claude.com</b> ein Konto anlegen und etwas Guthaben aufladen.</li>
+          <li>Dort einen „API Key“ erstellen und kopieren.</li>
+          <li>Hier auf „Eigenen KI-Schlüssel eintragen“ tippen und einfügen.</li>
+        </ol>
+        <p class="muted small">Die KI bekommt Uhrzeit, Wetter und deine Zahlen je Halteplatz – keine Namen und keine Fahrgastdaten. Jede Frage kostet einen kleinen Betrag von deinem Anthropic-Guthaben.</p>
+      </details>
+    </section>`;
   } else if (ai.loading) {
     body = '<p>Die KI denkt nach … das dauert ein paar Sekunden.</p>';
   } else {
