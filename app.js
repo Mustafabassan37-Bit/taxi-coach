@@ -1186,6 +1186,7 @@ async function initMap() {
   const focus = [...top.map(x => x.p.pos), ...mapEvents(now).map(e => [e.lat, e.lon])].filter(ll => distM(MAP_CITY, ll) < 7500);
   if (focus.length > 1) { map.fitBounds(focus, { padding: [36, 36], maxZoom: 13 }); if (map.getZoom() < 12) map.setView(MAP_CITY, 12); }
   layers();
+  if (route.onMap) drawRoute(true);
 
   // Eigener Standort: blauer Punkt, folgt dir, solange die Karte offen ist
   const showMe = pos => {
@@ -1213,6 +1214,8 @@ function viewMap() {
   return `<div class="mapwrap"><div id="map" class="map"></div>
       <button type="button" class="mapfab" data-act="mapMe" aria-label="Mein Standort">📍</button>
       <button type="button" class="mapfab stau${stauOn ? ' on' : ''}" data-act="stauToggle" aria-label="Stauradar ein oder aus">🚦</button></div>
+    ${route.onMap && route.tt && route.to ? `<p class="rt-chip" id="rtChip">🏁 <b>${esc(route.to.label.split(',')[0])}</b> · ${Math.round(route.min)} Min · ${routeHead(route.tt)[1]}
+      <button type="button" class="linkbtn" data-act="routeMapOff">Strecke ausblenden</button></p>` : ''}
     <div id="stauBox">${stauOn ? stauCard(now, 'map') : ''}</div>
     <p class="muted small maplegend">${mapLegendHtml(ev)}</p>
     ${mapTopListHtml(mapTop(now))}`;
@@ -1867,6 +1870,65 @@ function idleEtas() {
   return a && from ? Promise.all(a.list.map(c => etaLoad(from, c.p.pos))) : Promise.resolve();
 }
 
+// Schnellster Weg mit dem Verkehr von jetzt – samt der Staus, die genau auf diesem Weg liegen.
+// null = TomTom nicht erreichbar oder Tagesgrenze erreicht (dann rechnet die App ohne Verkehr weiter).
+const JAM_WORD = { JAM: 'Stau', ROAD_WORK: 'Baustelle', ROAD_CLOSURE: 'Sperrung' };
+async function ttRoute(a, b) {
+  if (navigator.onLine === false || !ttBudget()) return null;
+  const base = `${TT_API}/routing/1/calculateRoute/${a.lat},${a.lon}:${b.lat},${b.lon}/json?key=${TT_KEY}&traffic=true&travelMode=car&computeTravelTimeFor=all&sectionType=traffic`;
+  // Mit Straßennamen fragen; falls TomTom das einmal ablehnt, noch einmal ohne
+  for (const extra of ['&instructionsType=coded&language=de-DE', '']) {
+    try {
+      const j = await getJson(base + extra, 10000);
+      const r = j.routes[0], s = r.summary;
+      const pts = r.legs.flatMap(l => l.points.map(p => [p.latitude, p.longitude]));
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + distM(pts[i - 1], pts[i]));
+      const steps = ((r.guidance || {}).instructions || []).map(x => ({ i: x.pointIndex, n: x.street || (x.roadNumbers || [])[0] || '' })).filter(x => x.n);
+      const streetAt = i => { let n = ''; for (const x of steps) { if (x.i > i) break; n = x.n; } return n; };
+      const jams = (r.sections || []).filter(x => x.sectionType === 'TRAFFIC' && x.endPointIndex > x.startPointIndex).map(x => ({
+        word: JAM_WORD[x.simpleCategory] || 'Störung', sec: x.delayInSeconds || 0, kmh: x.effectiveSpeedInKmh || 0,
+        at: cum[x.startPointIndex], len: cum[x.endPointIndex] - cum[x.startPointIndex],
+        street: streetAt(Math.floor((x.startPointIndex + x.endPointIndex) / 2)), line: pts.slice(x.startPointIndex, x.endPointIndex + 1) }));
+      const free = s.noTrafficTravelTimeInSeconds || s.travelTimeInSeconds;
+      return { km: s.lengthInMeters / 1000, min: s.travelTimeInSeconds / 60, delay: Math.max(0, Math.round((s.travelTimeInSeconds - free) / 60)), pts, jams, at: Date.now() };
+    } catch (e) { /* nächster Versuch */ }
+  }
+  return null;
+}
+
+// Nur was wirklich aufhält: Staus ab einer halben Minute, Baustellen und Sperrungen immer
+const routeJams = tt => tt.jams.filter(x => x.sec >= 30 || x.word !== 'Stau');
+const jamSub = x => [x.word, x.at < 50 ? 'gleich am Start' : 'nach ' + fmtDist(x.at), x.len >= 30 ? fmtDist(x.len) + ' lang' : '',
+  x.sec >= 45 ? '+' + Math.round(x.sec / 60) + ' Min' : x.sec > 0 ? 'unter 1 Min' : ''].filter(Boolean).join(' · ');
+// Eine Zeile: Wie sieht der Weg aus? → [Farbe, Text]
+function routeHead(tt) {
+  const jams = routeJams(tt), n = jams.length;
+  const more = tt.delay >= 2 ? ` – ${tt.delay} Min länger` : '';
+  if (n) return ['slow', `🔴 ${n === 1 ? '1 ' + jams[0].word : n + (jams.every(x => x.word === 'Stau') ? ' Staus' : ' Störungen')} auf dem Weg${more}`];
+  if (tt.delay >= 2) return ['mid', `🟡 Zäher Verkehr – ${tt.delay} Min länger als bei freier Straße`];
+  return ['', '🟢 Kein Stau auf dem Weg'];
+}
+
+// Die berechnete Strecke auf der Karte: blau der Weg, rot die Staus darauf
+function drawRoute(fit) {
+  const L = window.L, map = mapState.map, tt = route.tt;
+  if (mapState.routeLayer && map) map.removeLayer(mapState.routeLayer);
+  mapState.routeLayer = null;
+  if (!L || !map || !route.onMap || !tt || !route.to) return;
+  const lay = L.layerGroup().addTo(map);
+  mapState.routeLayer = lay;
+  L.polyline(tt.pts, { color: '#0b0d10', weight: 9, opacity: 0.55, interactive: false }).addTo(lay);
+  const line = L.polyline(tt.pts, { color: '#3d8bfd', weight: 5, opacity: 0.95, interactive: false }).addTo(lay);
+  for (const x of routeJams(tt)) {
+    L.polyline(x.line, { color: STAU[2][1], weight: 9, opacity: 0.95 })
+      .bindPopup(`<b>${esc(x.street || x.word)}</b><br>${esc(jamSub(x))}`, { maxWidth: 260 }).addTo(lay);
+  }
+  L.marker([route.to.lat, route.to.lon], { icon: L.divIcon({ className: 'stauico', html: '<span>🏁</span>', iconSize: [22, 22] }), zIndexOffset: 1200 })
+    .bindPopup(`<b>Ziel</b><br>${esc(route.to.label)}`, { maxWidth: 260 }).addTo(lay);
+  if (fit) { mapState.followed = true; map.fitBounds(line.getBounds(), { padding: [36, 36], maxZoom: 16, animate: false }); }
+}
+
 /* ---------- Leerlauf-Wecker: nächster guter Platz, mit Blick auf den Stau ---------- */
 
 // Lage eines Punktes zur geraden Linie A–B: Abstand in Metern und Stelle entlang der Linie (0 = A, 1 = B)
@@ -2459,7 +2521,7 @@ function farePrice(km, waitMin, large) {
 
 // ---- Preis zum Ziel: Start (GPS oder Adresse) + Ziel -> Strecke -> Preis ----
 // Adresssuche: Photon (OpenStreetMap, komoot). Route: OSRM. Beide nur auf Knopfdruck.
-let route = { busy: false, err: '', from: null, to: null, alts: [], km: 0, min: 0, large: false };
+let route = { busy: false, err: '', from: null, to: null, alts: [], km: 0, min: 0, large: false, tt: null, onMap: false };
 
 // Halteplatz-Namen (z. B. „Flughafen“, „Hauptbahnhof“) direkt erkennen, ohne Suche im Netz
 function standByName(q) {
@@ -2509,26 +2571,64 @@ function routeResultHtml() {
   if (route.busy) return '<p class="muted center">Wird berechnet …</p>';
   if (route.err) return `<p class="bad">${esc(route.err)}</p>`;
   if (!route.to) return '';
-  const p = farePrice(route.km, 0, route.large);
+  const tt = route.tt, wait = tt && tt.delay >= 2 ? tt.delay : 0;   // 1 Minute ist kein Stau
+  const p = farePrice(route.km, wait, route.large);
   const alts = route.alts.length ? `<p class="muted small">Nicht das richtige Ziel? ${route.alts.map((a, i) =>
     `<button type="button" class="linkbtn" data-act="routePick" data-i="${i}">${esc(a.label)}</button>`).join(' · ')}</p>` : '';
   const farWarn = route.to.far || route.from.far
     ? '<p class="bad">Achtung: In Köln und Umgebung nichts gefunden – das Ergebnis liegt weit weg. Bitte prüfen, ob das wirklich das Ziel ist.</p>' : '';
+  const km = route.km.toFixed(1).replace('.', ',');
+  const plus = `Mit 10 Min Stau: ${eur(farePrice(route.km, 10, route.large))} · mit 20 Min: ${eur(farePrice(route.km, 20, route.large))}`;
+  let mid;
+  if (tt) {
+    const [cls, head] = routeHead(tt), jams = routeJams(tt);
+    mid = `<p class="center">${km} km · jetzt ${Math.round(route.min)} Min Fahrt</p>
+    <p class="j-eta center ${cls}">${head}</p>
+    ${jams.length ? `<ul class="rt-jams">${jams.slice(0, 5).map(x => `<li><b>${esc(x.street || x.word)}</b><span>${esc(jamSub(x))}</span></li>`).join('')}</ul>` : ''}
+    ${jams.length > 5 ? `<p class="muted small">… und ${jams.length - 5} weitere kurze Stellen.</p>` : ''}
+    <p class="muted small center" style="margin-top:8px">${wait ? `Preis mit ${wait} Min Zeitverlust gerechnet. Bei freier Straße: ${eur(farePrice(route.km, 0, route.large))}` : plus}</p>
+    <p class="muted small center">Schnellster Weg mit dem Verkehr von ${hhmm(tt.at)} Uhr · <button type="button" class="linkbtn" data-act="routeAgain">neu prüfen</button></p>`;
+  } else {
+    mid = `<p class="center">${km} km · ca. ${Math.round(route.min)} Min Fahrzeit</p>
+    <p class="muted small center">Ohne Verkehr gerechnet – die Stau-Prüfung ist gerade nicht erreichbar. <button type="button" class="linkbtn" data-act="routeAgain">Noch einmal versuchen</button></p>
+    <p class="muted small center">${plus}</p>`;
+  }
+  const nav = mapsDir(route.to.lat, route.to.lon) + (route.from.mine ? '' : `&amp;origin=${route.from.lat},${route.from.lon}`);
   return `${farWarn}<div class="result">${eur(p)}</div>
-    <p class="center">${route.km.toFixed(1).replace('.', ',')} km · ca. ${Math.round(route.min)} Min Fahrzeit</p>
-    <p class="muted small center">Mit 10 Min Stau: ${eur(farePrice(route.km, 10, route.large))} · mit 20 Min: ${eur(farePrice(route.km, 20, route.large))}</p>
-    <p class="muted small">Von: ${esc(route.from.label)}<br>Nach: ${esc(route.to.label)}</p>
+    ${mid}
+    <div class="row" style="margin-top:10px"><a class="btn primary" href="${nav}" target="_blank" rel="noopener">🧭 Hinfahren</a>
+      ${tt ? '<button type="button" class="btn" data-act="routeMap">🗺️ Auf der Karte</button>' : ''}</div>
+    <p class="muted small" style="margin-top:10px">Von: ${esc(route.from.label)}<br>Nach: ${esc(route.to.label)}</p>
     ${alts}
     ${route.km > 35 ? '<p class="small">Hinweis: Liegt das Ziel außerhalb des Pflichtfahrgebiets, musst du den Fahrpreis vorher mit dem Fahrgast vereinbaren.</p>' : ''}`;
 }
 
 function updateRoute() { const el = $('#routeOut'); if (el) el.innerHTML = routeResultHtml(); }
 
+// Strecke holen: zuerst mit echtem Verkehr (TomTom), sonst ohne Verkehr (OpenStreetMap)
+async function routeLoad(from, to) {
+  const tt = await ttRoute(from, to);
+  if (tt) return { km: tt.km, min: tt.min, tt };
+  const r = await routeBetween(from, to);
+  return { km: r.km, min: r.min, tt: null };
+}
+
+// Bei eingeschalteter Sprachansage: das Ergebnis kurz vorlesen
+function routeSay() {
+  const tt = route.tt;
+  if (!tt) return;
+  const mins = n => n === 1 ? 'eine Minute' : n + ' Minuten';
+  const jams = routeJams(tt), n = jams.length;
+  const way = n ? `${n === 1 ? 'Ein Stau' : n + ' Staus'} auf dem Weg${jams[0].street ? ', ' + jams[0].street : ''}.${tt.delay >= 2 ? ' ' + mins(tt.delay) + ' länger.' : ''}`
+    : tt.delay >= 2 ? `Zäher Verkehr, ${mins(tt.delay)} länger.` : 'Kein Stau auf dem Weg.';
+  speak(`${mins(Math.round(route.min))} Fahrt. ${way}`);
+}
+
 async function calcRoute(f) {
   const fromQ = f.from.value.trim(), toQ = f.to.value.trim();
   route.large = f.large.checked;
   if (!toQ) { f.to.focus(); return toast('Bitte ein Ziel eingeben'); }
-  route = Object.assign(route, { busy: true, err: '', to: null, alts: [] });
+  route = Object.assign(route, { busy: true, err: '', to: null, alts: [], tt: null, onMap: false });
   updateRoute();
   try {
     let from;
@@ -2538,12 +2638,33 @@ async function calcRoute(f) {
       from = r[0];
     } else {
       const me = posFresh() ? myPos : await locate();
-      from = { lat: me.lat, lon: me.lon, label: 'Mein Standort' + (here.label ? ' (' + here.label + ')' : '') };
+      from = { lat: me.lat, lon: me.lon, mine: true, label: 'Mein Standort' + (here.label ? ' (' + here.label + ')' : '') };
     }
     const hits = await searchPlace(toQ);
     if (!hits.length) throw new Error('Ziel nicht gefunden. Bitte genauer eingeben (Straße, Hausnummer, Stadtteil).');
-    const r = await routeBetween(from, hits[0]);
-    route = Object.assign(route, { busy: false, from, to: hits[0], alts: hits.slice(1), km: r.km, min: r.min });
+    const r = await routeLoad(from, hits[0]);
+    route = Object.assign(route, { busy: false, from, to: hits[0], alts: hits.slice(1) }, r);
+    routeSay();
+  } catch (e) {
+    route = Object.assign(route, { busy: false, err: e.name === 'AbortError' ? 'Keine Antwort – bitte Internet prüfen.' : e.message });
+  }
+  updateRoute();
+}
+
+// „neu prüfen“: gleiche Strecke, Verkehr von jetzt. Beim eigenen Standort wird der Standort neu geholt.
+async function refreshRoute() {
+  if (!route.to || !route.from || route.busy) return;
+  let from = route.from;
+  route = Object.assign(route, { busy: true, err: '' });
+  updateRoute();
+  try {
+    if (from.mine) {
+      const me = await locate().catch(() => (posFresh() ? myPos : null));
+      if (me) from = Object.assign({}, from, { lat: me.lat, lon: me.lon });
+    }
+    const r = await routeLoad(from, route.to);
+    route = Object.assign(route, { busy: false, from, onMap: false }, r);
+    routeSay();
   } catch (e) {
     route = Object.assign(route, { busy: false, err: e.name === 'AbortError' ? 'Keine Antwort – bitte Internet prüfen.' : e.message });
   }
@@ -2554,11 +2675,11 @@ async function pickRouteAlt(i) {
   const alt = route.alts[i];
   if (!alt || !route.from) return;
   const rest = route.alts.filter((_, j) => j !== i).concat(route.to);
-  route = Object.assign(route, { busy: true, err: '' });
+  route = Object.assign(route, { busy: true, err: '', onMap: false });
   updateRoute();
   try {
-    const r = await routeBetween(route.from, alt);
-    route = Object.assign(route, { busy: false, to: alt, alts: rest, km: r.km, min: r.min });
+    const r = await routeLoad(route.from, alt);
+    route = Object.assign(route, { busy: false, to: alt, alts: rest }, r);
   } catch (e) { route = Object.assign(route, { busy: false, err: e.message }); }
   updateRoute();
 }
@@ -2758,17 +2879,17 @@ function uberCoachCard(now) {
 function viewCalc() {
   const t = tariff();
   return `<section class="card">
-      <h2>Preis zum Ziel</h2>
+      <h2>Preis und Stau zum Ziel</h2>
       <div class="here"><div id="hereOut" class="grow">${hereHtml()}</div>
         <button type="button" class="btn route" data-act="hereAgain" aria-label="Standort neu ermitteln">↻</button></div>
       <form data-form="route" autocomplete="off">
         <label class="f"><span>Start – leer lassen = mein Standort (oben)</span><input name="from" type="text" placeholder="📍 Mein Standort"></label>
         <label class="f"><span>Ziel – Adresse, Ort oder Halteplatz</span><input name="to" type="text" placeholder="z. B. Aachener Str. 703 oder Flughafen"></label>
         <label class="check"><input type="checkbox" name="large" ${route.large ? 'checked' : ''}><span>Großraum (+ ${eur(t.large)})</span></label>
-        <button type="submit" class="btn primary">Preis berechnen</button>
+        <button type="submit" class="btn primary">Preis und Stau prüfen</button>
       </form>
       <div id="routeOut" style="margin-top:12px">${routeResultHtml()}</div>
-      <p class="muted small">Schätzung nach Kölner Tarif auf der schnellsten Strecke, ohne Verkehr. Es gilt der Taxameter. Dein Standort, Start und Ziel werden zur Berechnung an Kartendienste (OpenStreetMap) geschickt – nicht gespeichert.</p>
+      <p class="muted small">Schätzung nach Kölner Tarif auf dem schnellsten Weg mit dem Verkehr von jetzt. Es gilt der Taxameter. Dein Standort, Start und Ziel werden zur Berechnung an Kartendienste (OpenStreetMap, TomTom) geschickt. Die App speichert sie nicht.</p>
     </section>
     ${uberCard()}
     <section class="card">
@@ -3075,11 +3196,69 @@ const VIEWS = {
   mehr: { title: 'Mehr', render: viewMore }
 };
 
+/* ---------- Breite Bildschirme (iPad): zwei Spalten ---------- */
+
+// Ab 700 px Breite stehen die Karten in zwei Spalten: Jede Karte kommt in die gerade kürzere Spalte.
+// So bleibt die Reihenfolge fast gleich, und beim Aufklappen springt nichts von links nach rechts.
+// Ab 1000 px (iPad quer) steht auf der Karten-Seite links die Karte und rechts die Liste.
+const WIDE_2 = 700, WIDE_SIDE = 1000;
+const wideMode = () => window.innerWidth >= WIDE_SIDE ? 2 : window.innerWidth >= WIDE_2 ? 1 : 0;
+let viewKids = [], viewMode = -1;
+
+function layoutView() {
+  const view = $('#view');
+  if (!view) return;
+  // Erst alles zurück in eine Spalte (nötig, wenn das Gerät gedreht wurde)
+  const old = [...view.children].filter(el => el.classList.contains('cols'));
+  if (old.length) {
+    viewKids.filter(el => el.isConnected).forEach(el => view.appendChild(el));
+    old.forEach(el => el.remove());
+  }
+  viewKids = [...view.children];
+  viewMode = wideMode();
+  if (!viewMode) return;
+  const group = cls => {
+    const box = document.createElement('div'), a = document.createElement('div'), b = document.createElement('div');
+    box.className = 'cols' + (cls ? ' ' + cls : ''); a.className = b.className = 'col';
+    box.append(a, b);
+    return { box, a, b };
+  };
+  const map = viewKids.find(el => el.classList.contains('mapwrap'));
+  if (map) {
+    if (viewMode < 2) return;   // hochkant bleibt die Karte über die ganze Breite
+    const g = group('side');
+    view.insertBefore(g.box, map);
+    const rest = viewKids.slice(viewKids.indexOf(map) + 1);
+    g.a.appendChild(map);
+    rest.forEach(el => g.b.appendChild(el));
+    return;
+  }
+  const groups = [];
+  let g = null;
+  for (const el of viewKids) {
+    if (el.matches('.seg, .banner, p')) { g = null; continue; }   // bleibt über die ganze Breite
+    if (!g) { g = group(''); groups.push(g); view.insertBefore(g.box, el); }
+    (g.a.offsetHeight <= g.b.offsetHeight ? g.a : g.b).appendChild(el);
+  }
+  for (const x of groups) if (!x.b.children.length) x.box.classList.add('one');
+}
+
+// Gerät gedreht oder Fenster anders groß: neu aufteilen, wenn sich die Spaltenzahl ändert
+let wideTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(wideTimer);
+  wideTimer = setTimeout(() => {
+    if (wideMode() !== viewMode) layoutView();
+    if (mapState.map) mapState.map.invalidateSize();
+  }, 150);
+});
+
 function render() {
   const v = VIEWS[tab];
   destroyMap();   // die Karte wird bei jedem Neuaufbau frisch angelegt
   $('#title').textContent = v.title;
   $('#view').innerHTML = v.render();
+  layoutView();
   document.body.classList.toggle('mapmode', tab === 'plaetze' && placesMode === 'karte');
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   tickClock();
@@ -3184,6 +3363,13 @@ const ACTIONS = {
   },
   settings() { openSheet(settingsForm()); },
   routePick(el) { pickRouteAlt(Number(el.dataset.i)); },
+  routeAgain() { refreshRoute(); },
+  routeMap() {
+    if (!route.tt) return;
+    route.onMap = true;
+    tab = 'plaetze'; placesMode = 'karte'; render(); window.scrollTo(0, 0);
+  },
+  routeMapOff() { route.onMap = false; drawRoute(false); const c = $('#rtChip'); if (c) c.remove(); },
   hereAgain() { locateHere(true); },
   goRadar() { tab = 'radar'; render(); window.scrollTo(0, 0); refreshRadar(false); },
   stauToggle() {
