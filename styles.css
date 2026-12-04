@@ -416,3 +416,8 @@ a.btn { text-decoration: none; }
 .uberline.hot { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad) inset; }
 .uberline.old { border-style: dashed; }
 .uberline.old .ul-head { color: var(--muted); }
+
+/* Sprachansage */
+.voicebtn { display: block; margin: -4px 0 14px auto; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line);
+  background: var(--card2); color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.voicebtn.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }

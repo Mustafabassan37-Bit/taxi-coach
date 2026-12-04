@@ -8,6 +8,7 @@ const DEFAULTS = {
   settings: {
     goal: 200,            // Tagesziel Umsatz in Euro
     aiModel: 'opus',      // 'opus' = beste Qualität, 'haiku' = sparsam
+    voice: false,         // Sprachansage: wichtige Hinweise laut vorlesen
     places: ['Hauptbahnhof', 'Bf Messe/Deutz', 'Flughafen', 'Altstadt/Heumarkt', 'Ringe', 'Zülpicher Str.',
       'Ehrenfeld', 'Südstadt', 'Lanxess Arena', 'Koelnmesse', 'Uniklinik', 'Stadion', 'Hotel']
   },
@@ -338,7 +339,7 @@ function viewToday() {
       <p>2. Trage nach <b>jeder Fahrt</b> den Betrag und den Einstiegsort ein – das dauert 5 Sekunden.</p>
       <p>3. Der <b>Coach</b> zeigt dir danach, wo und wann du am meisten verdienst.</p>
     </section>`;
-    return `${jetztCard(now)}${backupCard(now)}<section class="card center">
+    return `${jetztCard(now)}${voiceBtn()}${backupCard(now)}<section class="card center">
         <p class="muted">Keine Schicht aktiv</p>
         <button class="btn primary big" data-act="shiftStart">Schicht starten</button>
       </section>${planCard(now)}${intro}${checklistCard()}${lastCard}`;
@@ -387,13 +388,9 @@ function viewToday() {
     else goalLine = `Noch ${eur(goal - rev)} bis zum Tagesziel.`;
   }
 
-  const adv = slotAdvice(now);
-  const idleCard = S.trip ? '' : idleMin >= 20
-    ? `<section class="card hint warn"><h2>Seit ${idleMin} Minuten keine Fahrt</h2>
-        <p>Wechsle den Standort. Jetzt gut: <b>${esc(adv.places[0])}</b> oder <b>${esc(adv.places[1])}</b>.</p></section>`
-    : '';
+  const idleCard = S.trip || idleMin < 20 ? '' : idleCardHtml(now, idleMin);
 
-  return `${jetztCard(now)}<div class="kpis">
+  return `${jetztCard(now)}${voiceBtn()}<div class="kpis">
       <div class="kpi big">
         <div class="label">Umsatz diese Schicht</div>
         <div class="value">${eur(rev)}</div>
@@ -1741,6 +1738,183 @@ function updateStau() {
   drawStau();
 }
 
+/* ---------- Leerlauf-Wecker: nächster guter Platz, mit Blick auf den Stau ---------- */
+
+// Lage eines Punktes zur geraden Linie A–B: Abstand in Metern und Stelle entlang der Linie (0 = A, 1 = B)
+function nearLine(p, a, b) {
+  const kx = Math.cos(a[0] * Math.PI / 180) * 111320, ky = 110540;
+  const px = (p[1] - a[1]) * kx, py = (p[0] - a[0]) * ky, bx = (b[1] - a[1]) * kx, by = (b[0] - a[0]) * ky;
+  const len = bx * bx + by * by;
+  const t = len ? Math.max(0, Math.min(1, (px * bx + py * by) / len)) : 0;
+  return { d: Math.hypot(px - t * bx, py - t * by), t };
+}
+
+// Läuft diese Straße ein gutes Stück an der Luftlinie entlang? (Eine Straße, die nur kreuzt, zählt nicht.)
+function runsAlong(lines, a, b) {
+  const len = distM(a, b);
+  let lo = 1, hi = 0;
+  for (const l of lines) for (const p of l) { const n = nearLine(p, a, b); if (n.d <= 300) { lo = Math.min(lo, n.t); hi = Math.max(hi, n.t); } }
+  return (hi - lo) * len >= Math.max(400, 0.25 * len);
+}
+
+// Stau oder zäher Verkehr nahe der Luftlinie von a nach b. null = keine frischen Verkehrsdaten.
+function stauOnWay(a, b) {
+  if (!stau.city || Date.now() - stau.at > 12 * 60000) return null;
+  return stau.city.filter(x => (x.a === 1 || x.a === 2) && runsAlong(x.lines, a, b))
+    .sort((x, y) => y.a - x.a).map(x => ({ name: x.name.split(' - ')[0], a: x.a }));
+}
+
+function idleSinceT() {
+  const sh = activeShift();
+  if (!sh) return 0;
+  if (S.stand) return S.stand.since;
+  const last = S.rides.filter(r => r.shiftId === sh.id).sort((a, b) => b.t - a.t)[0];
+  return last ? last.t : sh.start;
+}
+
+// Vorschlag: der beste andere Platz – möglichst einer, zu dem der Weg frei ist
+function idleAdvice(now) {
+  const cur = S.stand ? S.stand.name : '';
+  const here = cur ? hpByName(cur) : null;
+  const from = here ? here.pos : posFresh() ? [myPos.lat, myPos.lon] : null;
+  const cands = [];
+  const add = (place, why) => { if (place && place !== cur && !cands.some(c => c.place === place) && hpByName(place)) cands.push({ place, why }); };
+  const j = jetztPick(now);
+  if (j && j.lvl !== 'tip') add(j.place, j.why);
+  const mb = myBestNow(now);
+  if (mb) add(mb.place, `Dein bester Platz um diese Zeit (${eur0(mb.perHour)}/Std)`);
+  if (HAS_UMFELD) {
+    const nearPool = from ? HP.filter(p => p.pos && distM(from, p.pos) <= 4000) : HP;
+    for (const x of diverse(potentialRanking(now, nearPool, 40), 4)) add(x.p.name, `Viel los um diese Zeit: ${x.pot.why.join(', ')}`);
+    for (const x of diverse(potentialRanking(now, HP, 40), 2)) add(x.p.name, `Viel los um diese Zeit: ${x.pot.why.join(', ')}`);
+  }
+  const list = cands.slice(0, 5).map(c => {
+    const p = hpByName(c.place);
+    return Object.assign(c, { p, d: from ? distM(from, p.pos) : null, block: from ? stauOnWay(from, p.pos) : null });
+  });
+  if (!list.length) return null;
+  const pick = list.find(c => !c.block || !c.block.length) || list[0];
+  return { pick, first: list[0] };
+}
+
+const blockText = b => `${b[0].a === 2 ? 'Stau' : 'Zäher Verkehr'} auf ${b.slice(0, 2).map(x => x.name).join(' und ')}`;
+
+function idleCardHtml(now, idleMin) {
+  const a = idleAdvice(now);
+  if (!a) return `<section class="card hint warn"><h2>⏰ Seit ${idleMin} Minuten keine Fahrt</h2><p>Wechsle den Standort.</p></section>`;
+  const x = a.pick;
+  const way = !x.block ? '' : x.block.length ? `<p class="bad">⚠️ Auf dem Weg: ${esc(blockText(x.block))}</p>` : '<p class="good-line">✓ Kein Stau auf dem Weg gemeldet</p>';
+  const skipped = a.first !== x && a.first.block && a.first.block.length
+    ? `<p class="muted small">${esc(a.first.place)} wäre sonst die erste Wahl – auf dem Weg dorthin ist aber ${esc(blockText(a.first.block).replace(/^Zäher/, "zäher"))}.</p>` : '';
+  return `<section class="card hint warn">
+    <h2>⏰ Seit ${idleMin} Minuten keine Fahrt</h2>
+    <p class="muted small" style="margin:0">Wechsle den Standort. Vorschlag:</p>
+    <div class="j-place" style="font-size:28px">${esc(x.place)}</div>
+    <div class="sub">${esc(x.why)}${x.d != null ? ` · ${fmtDist(x.d)} Luftlinie` : ''}</div>
+    ${way}${skipped}
+    <div class="row" style="margin-top:10px">
+      <a class="btn primary" href="${mapsDir(x.p.pos[0], x.p.pos[1])}" target="_blank" rel="noopener">🧭 Hinfahren</a>
+      <button type="button" class="btn" data-act="standPick">Platz wechseln</button>
+    </div>
+  </section>`;
+}
+
+/* ---------- Sprachansage ---------- */
+
+// Liest Hinweise laut vor. Geht nur, solange die App offen und der Bildschirm an ist.
+const canSpeak = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+
+// Text so umformen, dass er gesprochen gut klingt
+function speakText(t) {
+  return String(t)
+    .replace(/[\u{1F000}-\u{1FFFF}\u{2190}-\u{21FF}\u{2300}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, m => m === '→' ? ' nach ' : ' ')
+    .replace(/(\d{1,2}):(\d{2})(?:\s*Uhr\b)?/g, (m, h, mi) => `${+h} Uhr${+mi ? ' ' + +mi : ''}`)
+    .replace(/€\s*\/\s*Std\.?/g, ' Euro pro Stunde').replace(/€/g, ' Euro')
+    .replace(/\+\s*(\d+)\s*Min\b\.?/g, 'plus $1 Minuten').replace(/\bMin\b\.?/g, 'Minuten').replace(/\bStd\b\.?/g, 'Stunden')
+    .replace(/\bca\.\s*/g, 'circa ').replace(/\bHbf\b/g, 'Hauptbahnhof').replace(/\bBhf\b/g, 'Bahnhof').replace(/\bBf\b/g, 'Bahnhof')
+    .replace(/->/g, ' nach ').replace(/\s[–-]\s/g, ', ').replace(/[()]/g, ', ').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/,\s*([,.])/g, '$1').replace(/[,\s]+$/, '').trim();
+}
+
+function speak(text, force) {
+  if (!canSpeak() || (!force && !S.settings.voice)) return false;
+  try {
+    const u = new SpeechSynthesisUtterance(speakText(text));
+    u.lang = 'de-DE';
+    const v = speechSynthesis.getVoices().find(x => /^de/i.test(x.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+
+function voiceBtn() {
+  if (!canSpeak()) return '';
+  const on = !!S.settings.voice;
+  return `<button type="button" class="voicebtn${on ? ' on' : ''}" data-act="voiceToggle" aria-pressed="${on}">${on ? '🔊 Sprachansage ist an' : '🔈 Sprachansage einschalten'}</button>`;
+}
+
+function jetztSpeech(now) {
+  const j = jetztPick(now);
+  return j ? `${j.label}: ${j.place}. ${j.why}.` : 'Gerade nichts Besonderes.';
+}
+
+// Was angesagt wird: „jetzt hinfahren“, 15 Minuten vor dem Schluss einer Veranstaltung, Bahn-Störungen und Regen
+function announceList(now) {
+  const out = [];
+  for (const x of radarItems(now)) {
+    if (x.prio >= 3) out.push({ key: 'hot|' + x.text, text: `${x.text}.${x.stand ? ` Halteplatz ${x.stand}.` : ''}` });
+    else if (x.kind === 'laeuft' && x.stand && x.ev.end - 20 * 60000 - now <= 15 * 60000) {
+      out.push({ key: 'pre|' + x.ev.titel + '|' + x.ev.end,
+        text: `In ${Math.max(1, Math.round((x.ev.end - 20 * 60000 - now) / 60000))} Minuten am Platz ${x.stand} sein. ${x.ev.titel} endet circa ${hhmm(x.ev.end)}.` });
+    } else if (!x.ev && x.prio === 2 && ['🚆', '🕐', '⚠️', '🌧️', '🌦️'].includes(x.icon)) {
+      out.push({ key: 'info|' + x.text, text: `${x.text}.${x.stand ? ` Halteplatz ${x.stand}.` : ''}` });
+    }
+  }
+  return out;
+}
+
+const spoken = new Set();
+let voiceReady = false;
+function announce(now) {
+  const list = announceList(now);
+  // Beim Öffnen oder Einschalten nicht alles auf einmal vorlesen: Was schon da ist, gilt als bekannt
+  if (!voiceReady) { voiceReady = true; list.forEach(x => spoken.add(x.key)); return; }
+  for (const x of list) if (!spoken.has(x.key)) { spoken.add(x.key); speak(x.text); }
+}
+
+// Bildschirm anlassen, solange Ansage und Schicht laufen (sonst schläft das Handy ein und es kommt keine Ansage)
+let wakeLock = null;
+function keepAwake() {
+  const want = !!S.settings.voice && !!activeShift() && !document.hidden;
+  if (want && !wakeLock && navigator.wakeLock) {
+    navigator.wakeLock.request('screen').then(l => { wakeLock = l; l.addEventListener('release', () => { wakeLock = null; }); }).catch(() => {});
+  } else if (!want && wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+
+// Läuft alle 30 Sekunden: Leerlauf-Wecker und Ansagen
+const idleRung = new Set();
+function watchTick() {
+  if (document.hidden) return;
+  const now = Date.now();
+  keepAwake();
+  if (S.settings.voice) announce(now);
+  if (!activeShift() || S.trip) return;
+  const since = idleSinceT(), idleMin = Math.floor((now - since) / 60000);
+  if (idleMin < 20) return;
+  const fresh = stau.at && Date.now() - stau.at < 5 * 60000;
+  const ring = () => {
+    const key = since + '|' + Math.floor(idleMin / 20);   // nach 20, 40, 60 … Minuten je einmal
+    if (idleRung.has(key)) return;
+    idleRung.add(key);
+    const a = idleAdvice(Date.now());
+    const x = a && a.pick;
+    toast(x ? `⏰ ${idleMin} Min ohne Fahrt – Vorschlag: ${x.place}` : `⏰ ${idleMin} Min ohne Fahrt – Standort wechseln`);
+    speak(`Seit ${idleMin} Minuten keine Fahrt.` + (x ? ` Vorschlag: ${x.place}. ${x.block ? (x.block.length ? 'Achtung: ' + blockText(x.block) + '.' : 'Kein Stau auf dem Weg gemeldet.') : ''}` : ' Wechsle den Standort.'));
+  };
+  if (fresh) ring();
+  else loadStau(false).catch(() => {}).then(() => { ring(); if (tab === 'heute' && !sheetOpen()) render(); });
+}
+
 // Reiter „Radar“: alles auf einen Blick
 // Farbe je Ort – gleich in Liste und Zeitstrahl: Stadion grün, Arena rot, Messe blau, Konzerthallen lila
 function evColor(ev) {
@@ -2890,6 +3064,17 @@ const ACTIONS = {
     mapState.map.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 15, animate: false });
     line.openPopup();
   },
+  voiceToggle() {
+    S.settings.voice = !S.settings.voice;
+    save();
+    voiceReady = false;
+    if (S.settings.voice) {
+      const ok = speak('Sprachansage ist an. ' + jetztSpeech(Date.now()), true);
+      toast(ok ? 'Sprachansage an – Handy laut stellen und App offen lassen' : 'Dieses Gerät kann nicht vorlesen');
+    } else { if (canSpeak()) speechSynthesis.cancel(); toast('Sprachansage aus'); }
+    keepAwake();
+    if (!sheetOpen()) render();
+  },
   uberGo(el) { uberPending = { route: el.dataset.route, t: Date.now() }; },
   uberAsk(el) { uberSheet(el.dataset.route); },
   uberDel(el) {
@@ -3046,9 +3231,19 @@ setInterval(() => {
   if (['heute', 'coach', 'radar'].includes(tab)) render();
 }, 30000);
 setInterval(() => { if (!document.hidden) refreshRadar(false); }, 5 * 60000);
+setInterval(watchTick, 30000);
+setTimeout(watchTick, 4000);
+// iPhone: Vorlesen geht erst nach einem Tipp – beim ersten Tipp stumm „anwerfen“
+let voicePrimed = false;
+document.addEventListener('click', () => {
+  if (voicePrimed || !S.settings.voice || !canSpeak()) return;
+  voicePrimed = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* dann bleibt es still */ }
+}, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   refreshRadar(false);
+  watchTick();
   // Zurück von Uber: gleich nach dem Preis fragen
   if (uberPending) {
     const p = uberPending, age = Date.now() - p.t;
