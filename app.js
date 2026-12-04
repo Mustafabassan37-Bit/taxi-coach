@@ -1875,7 +1875,7 @@ function viewRadar() {
       <h2>${title}</h2>
       ${list.length ? `<ul class="list">${list.map(x => radarRow(x, now)).join('')}</ul>`
         : `<p class="muted">${title.startsWith('🔥') ? 'Gerade nichts Besonderes – normaler Betrieb. Schau auf die Karte für die besten Stände.' : 'Nichts angekündigt.'}</p>`}
-    </section>`).map((h, i) => i === 1 ? radarTimeline(now) + stauCard(now, 'radar') + h : h).join('')}
+    </section>`).map((h, i) => i === 1 ? uberRadarCard(now) + radarTimeline(now) + stauCard(now, 'radar') + h : h).join('')}
     <section class="card">
       <h2>Datenstand</h2>
       <table class="t">${status.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
@@ -2354,6 +2354,65 @@ function uberCard() {
 }
 function updateUber() { const el = $('#uberBox'); if (el) el.innerHTML = uberBoxHtml(); }
 
+// ---- Radar: Was verlangt Uber gerade? Zeigt deinen letzten eigenen Check ----
+let uberPending = null;   // { route, t } – du bist gerade zu Uber gewechselt; beim Zurückkommen fragt die App nach dem Preis
+
+// Die Strecke, die du am häufigsten prüfst (sonst die erste)
+function uberMainRoute() {
+  const n = id => S.uber.filter(x => x.route === id).length;
+  return [...UBER_ROUTES].sort((a, b) => n(b.id) - n(a.id))[0];
+}
+
+function uberRadarCard(now) {
+  const e = [...S.uber].sort((a, b) => b.t - a.t)[0];
+  const r = e ? uberRoute(e.route) : uberMainRoute();
+  const link = uberLink(r);
+  const strecke = `${r.von} → ${r.nach}`;
+  let cls = '', head, sub;
+  if (!e) {
+    head = '🚕 Uber-Preise: noch nicht geprüft';
+    sub = 'Tippe auf „Uber prüfen“, lies den Preis ab und trag ihn ein. So siehst du, ob gerade viel los ist.';
+  } else {
+    const j = uberJudge(e), min = Math.round((now - e.t) / 60000);
+    const ago = min < 1 ? 'gerade eben' : min < 60 ? `vor ${min} Min` : min < 1440 ? `vor ${Math.round(min / 60)} Std` : `am ${dm(e.t)}`;
+    if (min > 30) {
+      cls = 'old';
+      head = '🚕 Uber-Preis ist alt – neu prüfen?';
+      sub = `Zuletzt ${ago}: ${eur(e.price)} (${strecke})${j.lvl === 'hoch' ? ' – da waren die Preise erhöht' : j.lvl === 'normal' ? ' – da war der Preis normal' : ''}`;
+    } else {
+      if (j.lvl === 'hoch') cls = 'hot';
+      head = { hoch: `🔥 Uber hat die Preise erhöht (+${Math.round((j.rel - 1) * 100)} %)`, normal: '🚕 Uber nimmt normale Preise',
+        ruhig: '🚕 Uber ist billiger als sonst', neu: `🚕 Uber: ${eur(e.price)}` }[j.lvl];
+      sub = `${strecke}: ${eur(e.price)}${j.base ? ` (üblich ${eur(j.base)})` : ''} · geprüft ${ago}`
+        + (j.lvl === 'hoch' ? ' · Viel Nachfrage: Innenstadt und Bahnhöfe lohnen sich.' : '')
+        + (j.lvl === 'neu' ? ` · Noch ${3 - j.n} ${3 - j.n === 1 ? 'Eintrag' : 'Einträge'}, dann erkennt die App, ob das teuer ist.` : '');
+    }
+  }
+  return `<section class="card radar uberline ${cls}">
+    <div class="ul-head">${esc(head)}</div>
+    <div class="sub">${esc(sub)}</div>
+    <div class="row" style="margin-top:10px">
+      ${link ? `<a class="btn primary" href="${link}" target="_blank" rel="noopener" data-act="uberGo" data-route="${r.id}">Uber prüfen ↗</a>` : ''}
+      <button type="button" class="btn" data-act="uberAsk" data-route="${r.id}">Preis eintragen</button>
+    </div>
+  </section>`;
+}
+
+function uberSheet(routeId) {
+  const r = uberRoute(routeId);
+  uberSel = r.id;
+  openSheet(`<h2>Welchen Preis zeigt Uber?</h2>
+    <p>${esc(r.von)} → ${esc(r.nach)}</p>
+    <form data-form="uber" autocomplete="off">
+      <label class="f"><span>Uber-Preis in Euro (der günstigste, meist „UberX“)</span>
+        <input class="money" name="price" type="text" inputmode="decimal" placeholder="0,00" autofocus required></label>
+      <div class="row">
+        <button type="button" class="btn ghost" data-act="sheetClose">Abbrechen</button>
+        <button type="submit" class="btn primary">Speichern</button>
+      </div>
+    </form>`);
+}
+
 // Coach: Wann ist Uber teurer als sonst? (erst ab 6 vergleichbaren Einträgen)
 function uberCoachCard(now) {
   const rows = S.uber.map(e => ({ e, j: uberJudge(e) })).filter(x => x.j.base);
@@ -2831,6 +2890,8 @@ const ACTIONS = {
     mapState.map.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 15, animate: false });
     line.openPopup();
   },
+  uberGo(el) { uberPending = { route: el.dataset.route, t: Date.now() }; },
+  uberAsk(el) { uberSheet(el.dataset.route); },
   uberDel(el) {
     S.uber = S.uber.filter(x => x.id !== el.dataset.id);
     save(); updateUber();
@@ -2877,9 +2938,11 @@ const FORMS = {
     if (price <= 0) { f.price.focus(); return toast('Bitte den Uber-Preis eintragen'); }
     const e = { id: uid(), t: Date.now(), route: uberSel, price };
     S.uber.push(e);
-    save(); updateUber();
+    save();
+    if (sheetOpen()) closeSheet();
+    if (tab === 'radar') render(); else updateUber();
     const j = uberJudge(e);
-    toast(j.lvl === 'hoch' ? 'Uber ist gerade teuer – viel Nachfrage!' : 'Uber-Preis gespeichert');
+    toast(j.lvl === 'hoch' ? 'Uber hat die Preise erhöht – viel Nachfrage!' : j.lvl === 'normal' ? 'Uber nimmt normale Preise' : 'Uber-Preis gespeichert');
   },
   ride(f) {
     const sh = activeShift();
@@ -2983,7 +3046,16 @@ setInterval(() => {
   if (['heute', 'coach', 'radar'].includes(tab)) render();
 }, 30000);
 setInterval(() => { if (!document.hidden) refreshRadar(false); }, 5 * 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshRadar(false); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  refreshRadar(false);
+  // Zurück von Uber: gleich nach dem Preis fragen
+  if (uberPending) {
+    const p = uberPending, age = Date.now() - p.t;
+    uberPending = null;
+    if (age > 1500 && age < 10 * 60000 && !sheetOpen()) uberSheet(p.route);
+  }
+});
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

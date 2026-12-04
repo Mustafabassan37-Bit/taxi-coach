@@ -411,3 +411,8 @@ a.btn { text-decoration: none; }
 .peak[class*="uber-"] { margin-top: 12px; display: flex; flex-direction: column; gap: 4px; }
 .peak.uber-hoch { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad) inset; }
 .peak.uber-ruhig, .peak.uber-neu { border-color: var(--line); }
+.uberline .ul-head { font-size: 18px; font-weight: 800; line-height: 1.25; margin-bottom: 4px; }
+.uberline .sub { color: var(--muted); font-size: 14px; }
+.uberline.hot { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad) inset; }
+.uberline.old { border-style: dashed; }
+.uberline.old .ul-head { color: var(--muted); }
