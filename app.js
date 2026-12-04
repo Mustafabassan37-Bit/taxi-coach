@@ -1136,6 +1136,9 @@ async function initMap() {
     className: 'tiles-calm'
   }).addTo(map);
 
+  mapState.stauLayer = L.layerGroup();
+  if (stauOn) { drawStau(); loadStau(false).then(updateStau); }
+
   const now = Date.now();
   const top = mapTop(now);
   const topBy = new Map(top.map(x => [x.p.name, x]));
@@ -1209,7 +1212,9 @@ function viewMap() {
   const now = Date.now();
   const ev = mapEvents(now).length;
   return `<div class="mapwrap"><div id="map" class="map"></div>
-      <button type="button" class="mapfab" data-act="mapMe" aria-label="Mein Standort">📍</button></div>
+      <button type="button" class="mapfab" data-act="mapMe" aria-label="Mein Standort">📍</button>
+      <button type="button" class="mapfab stau${stauOn ? ' on' : ''}" data-act="stauToggle" aria-label="Stauradar ein oder aus">🚦</button></div>
+    <div id="stauBox">${stauOn ? stauCard(now, 'map') : ''}</div>
     <p class="muted small maplegend">${mapLegendHtml(ev)}</p>
     ${mapTopListHtml(mapTop(now))}`;
 }
@@ -1345,7 +1350,10 @@ function bahnItems(now = Date.now()) {
 
 // Beides holen und danach die Ansicht auffrischen (ohne ein offenes Formular zu stören)
 function refreshRadar(force) {
-  Promise.all([loadRadar(force), loadRain(), loadBahn()]).then(() => {
+  // Verkehrsdaten nur holen, wenn du sie gerade ansiehst
+  const wantStau = tab === 'radar' || (stauOn && tab === 'plaetze');
+  Promise.all([loadRadar(force), loadRain(), loadBahn(), wantStau ? loadStau(force).catch(() => {}) : null]).then(() => {
+    if (tab === 'plaetze' && placesMode === 'karte' && !sheetOpen()) updateStau();
     if (['heute', 'coach', 'radar'].includes(tab) && !sheetOpen()) render();
   });
 }
@@ -1542,6 +1550,195 @@ function planCard(now) {
   </section>`;
 }
 
+/* ---------- Stauradar: Verkehrslage Stadt Köln + Meldungen der Autobahn GmbH ---------- */
+
+// Quellen (beide offen und kostenlos): Geoportal der Stadt Köln (113 Hauptstraßen: frei / zähfließend / Stau,
+// dazu Baustellen und Sperrungen) und verkehr.autobahn.de (Staus und Sperrungen auf den Autobahnen).
+// Abruf nur, wenn du das Stauradar ansiehst oder auf „Aktualisieren“ tippst – das spart Datenvolumen.
+const STAU_URL = 'https://geoportal.stadt-koeln.de/arcgis/rest/services/verkehr/verkehrskalender/MapServer';
+const AB_ROADS = ['A1', 'A3', 'A4', 'A57', 'A59', 'A555', 'A559'];
+const AB_KM = 20;
+const STAU = { 0: ['frei', '#37c871'], 1: ['zähfließend', '#ffaa00'], 2: ['Stau', '#e5383b'] };
+let stau = { city: null, sites: null, ab: null, at: 0, loading: false, error: '' };
+let stauOn = false;
+try { stauOn = localStorage.getItem('taxicoach.stau') === '1'; } catch (e) { /* ohne Speicher bleibt es aus */ }
+
+async function getJson(url, ms = 12000) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ctl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+
+// GeoJSON-Linien ([lon, lat]) in Leaflet-Linien ([lat, lon])
+function geoLines(g) {
+  if (!g || !g.coordinates) return [];
+  const parts = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+  return parts.map(p => p.map(c => [c[1], c[0]]));
+}
+
+function abNear(x) {
+  const pts = [];
+  if (x.coordinate) pts.push([+x.coordinate.lat, +x.coordinate.long]);
+  const e = String(x.extent || '').split(',').map(Number);
+  if (e.length === 4 && e.every(isFinite)) pts.push([e[0], e[1]], [e[2], e[3]]);
+  return pts.some(p => isFinite(p[0]) && isFinite(p[1]) && distM(MAP_CITY, p) <= AB_KM * 1000);
+}
+
+function abItem(road, kind, x) {
+  const desc = (x.description || []).map(t => String(t).trim()).filter(Boolean);
+  const dir = String(x.subtitle || '').trim().replace(/\s*->\s*/g, ' → ');
+  const title = String(x.title || '').replace(/^A\d+\s*\|\s*/, '').trim();
+  const i = desc.findIndex(t => /^Ereignismeldung/i.test(t));
+  const events = i >= 0 ? desc.slice(i + 1).filter(t => t.startsWith('-')).map(t => t.replace(/^-\s*/, '')) : [];
+  const jam = !!x.abnormalTrafficType || events.some(t => /stau|stockend|zähfließend/i.test(t));
+  const when = desc.filter(t => /\d\d\.\d\d\.\d\d/.test(t) && !/^Die Baustelle ist/i.test(t)).slice(0, 2).join(' · ');
+  return { key: [road, kind, title, dir].join('|'), road, kind, title, dir, jam, delay: Math.round(+x.delayTimeValue || 0), events, when,
+    future: !!x.future, text: desc.join(' '), lines: jam ? geoLines(x.geometry) : [],
+    pos: x.coordinate ? [+x.coordinate.lat, +x.coordinate.long] : null };
+}
+
+async function loadStau(force) {
+  if (stau.loading) return;
+  if (!force && stau.at && Date.now() - stau.at < 4 * 60000) return;
+  stau.loading = true;
+  const q = (layer, fields) => `${STAU_URL}/${layer}/query?where=1%3D1&outFields=${fields}&outSR=4326&geometryPrecision=5&f=geojson`;
+  const [city, sites, ...ab] = await Promise.allSettled([
+    getJson(q(3, 'name,auslastung')),
+    getJson(q(0, 'name,datum_von,datum_bis,typ,beschreibung')),
+    ...AB_ROADS.flatMap(r => ['warning', 'closure'].map(k =>
+      getJson(`https://verkehr.autobahn.de/o/autobahn/${r}/services/${k}`).then(j => (j[k] || []).filter(abNear).map(x => abItem(r, k, x)))))
+  ]);
+  let any = false;
+  if (city.status === 'fulfilled' && Array.isArray(city.value.features)) {
+    stau.city = city.value.features.map(f => ({ name: f.properties.name || 'Straße', a: f.properties.auslastung, lines: geoLines(f.geometry) }));
+    any = true;
+  }
+  if (sites.status === 'fulfilled' && Array.isArray(sites.value.features)) {
+    stau.sites = sites.value.features.filter(f => f.geometry && f.geometry.type === 'Point').map(f => ({ name: f.properties.name || '', von: f.properties.datum_von,
+      bis: f.properties.datum_bis, typ: f.properties.typ, text: f.properties.beschreibung || '', pos: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }));
+    any = true;
+  }
+  const abOk = ab.filter(r => r.status === 'fulfilled');
+  if (abOk.length) {
+    const seen = new Set();
+    stau.ab = abOk.flatMap(r => r.value).filter(x => !seen.has(x.key) && seen.add(x.key));
+    stau.abTeil = abOk.length < ab.length;
+    any = true;
+  }
+  if (any) stau.at = Date.now();
+  stau.error = any ? '' : 'Die Verkehrsdaten sind gerade nicht erreichbar. Bitte Internet prüfen und noch einmal versuchen.';
+  stau.loading = false;
+}
+
+function stauSummary(now) {
+  const city = stau.city || [], ab = stau.ab || [];
+  const d = new Date(now);
+  const today = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)}`;
+  return {
+    jam: city.filter(x => x.a === 2), slow: city.filter(x => x.a === 1), free: city.filter(x => x.a === 0),
+    none: city.filter(x => x.a !== 0 && x.a !== 1 && x.a !== 2),
+    abJam: ab.filter(x => x.kind === 'warning' && x.jam).sort((a, b) => b.delay - a.delay),
+    abHint: ab.filter(x => x.kind === 'warning' && !x.jam),
+    abToday: ab.filter(x => x.kind === 'closure' && x.future && x.text.includes(today)),
+    abFixed: ab.filter(x => x.kind === 'closure' && !x.future),
+    sites: (stau.sites || []).filter(x => x.von <= now && x.bis >= now)
+  };
+}
+
+const abLine = x => `${x.road}${x.dir ? ' ' + x.dir : ''}`;
+
+// Karte „Stauradar“: steht im Reiter „Radar“ und unter der Karte
+function stauCard(now, where) {
+  const head = `<h2>🚦 Stauradar${stau.at ? ` <span class="muted small">Stand ${hhmm(stau.at)} Uhr</span>` : ''}</h2>`;
+  const btns = `<div class="row" style="margin-top:12px">
+      <button type="button" class="btn" data-act="stauRefresh">↻ Aktualisieren</button>
+      ${where === 'radar' ? '<button type="button" class="btn primary" data-act="stauMap">Auf der Karte ›</button>' : ''}
+    </div>`;
+  if (!stau.at) {
+    return `<section class="card stau">${head}
+      <p class="${stau.error ? 'bad' : 'muted'}">${stau.error ? esc(stau.error) : stau.loading ? 'Verkehrsdaten werden geladen …' : 'Tippe auf „Aktualisieren“, dann siehst du, wo es gerade dicht ist.'}</p>${btns}</section>`;
+  }
+  const u = stauSummary(now);
+  const row = (c, title, sub, i) => `<li class="tp">${i != null && where === 'map'
+    ? `<button type="button" class="toprow" data-act="stauGo" data-i="${i}"><i class="sd" style="--c:${c}"></i><span class="grow"><b>${esc(title)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span><span class="more">Zeigen ›</span></button>`
+    : `<div class="toprow"><i class="sd" style="--c:${c}"></i><span class="grow"><b>${esc(title)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span></div>`}</li>`;
+  const idx = x => stau.city.indexOf(x);
+  const cityRows = [...u.jam.map(x => row(STAU[2][1], x.name, 'Stau', idx(x))), ...u.slow.map(x => row(STAU[1][1], x.name, 'zähfließend', idx(x)))];
+  const abRows = u.abJam.map(x => row(STAU[2][1], `${abLine(x)}${x.delay ? ` · +${x.delay} Min` : ''}`, [x.title, ...x.events].filter(Boolean).join(' · ')));
+  const todayRows = u.abToday.map(x => row('#98a2b3', `⛔ ${abLine(x)}`, [x.title, x.when].filter(Boolean).join(' · ')));
+  const more = (title, list) => list.length ? `<details class="tips-more"><summary>${title} (${list.length})</summary><ul class="list stau-more">${list.join('')}</ul></details>` : '';
+  const li = (a, b) => `<li><div class="grow"><div>${esc(a)}</div>${b ? `<div class="sub">${esc(b)}</div>` : ''}</div></li>`;
+  return `<section class="card stau">${head}
+    ${stau.city ? `<div class="stau-kpis">
+      <span class="sk" style="--c:${STAU[2][1]}"><b>${u.jam.length}</b> Stau</span>
+      <span class="sk" style="--c:${STAU[1][1]}"><b>${u.slow.length}</b> zäh</span>
+      <span class="sk" style="--c:${STAU[0][1]}"><b>${u.free.length}</b> frei</span>
+    </div>` : '<p class="muted">Die Verkehrslage der Stadt Köln ist gerade nicht erreichbar.</p>'}
+    ${cityRows.length ? `<ul class="list toplist">${cityRows.join('')}</ul>` : stau.city ? '<p class="good-line">✓ In der Stadt läuft es: kein Stau gemeldet.</p>' : ''}
+    <h3>Autobahn rund um Köln</h3>
+    ${stau.ab ? (abRows.length ? `<ul class="list toplist">${abRows.join('')}</ul>` : '<p class="good-line">✓ Kein Stau gemeldet.</p>') : '<p class="muted">Die Autobahn-Meldungen sind gerade nicht erreichbar.</p>'}
+    ${todayRows.length ? `<h3>Heute gesperrt (Autobahn)</h3><ul class="list toplist">${todayRows.join('')}</ul>` : ''}
+    ${more('Weitere Autobahn-Meldungen', u.abHint.map(x => li(abLine(x), [x.title, ...x.events].filter(Boolean).join(' · '))))}
+    ${more('Dauer-Sperrungen auf der Autobahn', u.abFixed.map(x => li(`${x.road}: ${x.dir || x.title}`, [x.dir ? x.title : '', x.when].filter(Boolean).join(' · '))))}
+    ${more('Baustellen und Sperrungen in der Stadt', u.sites.map(x => li(x.name, x.text)))}
+    ${btns}
+    <p class="muted small" style="margin-top:10px">Quellen: Stadt Köln (${(stau.city || []).length} Hauptstraßen${u.none.length ? `, ${u.none.length} gerade ohne Messwert` : ''}) und Autobahn GmbH (bis ${AB_KM} km um Köln). Für die Fahrt selbst nutzt „Hinfahren“ den Live-Verkehr von Google Maps.${where === 'map' ? ' Auf der Karte: grau gestrichelt = gerade kein Messwert, 🚧 Baustellen beim Hineinzoomen.' : ''}</p>
+  </section>`;
+}
+
+// Straßen farbig auf die Karte zeichnen
+function drawStau() {
+  const L = window.L, map = mapState.map, lay = mapState.stauLayer;
+  if (!L || !map || !lay) return;
+  lay.clearLayers();
+  mapState.stauLines = {};
+  if (!stauOn) { map.removeLayer(lay); return; }
+  map.addLayer(lay);
+  const now = Date.now();
+  const order = [...(stau.city || [])].sort((a, b) => (STAU[a.a] ? a.a : -1) - (STAU[b.a] ? b.a : -1));   // Stau zuletzt = oben
+  for (const x of order) {
+    if (!x.lines.length) continue;
+    const st = STAU[x.a];
+    const style = st ? { color: st[1], weight: x.a === 2 ? 7 : x.a === 1 ? 6 : 3.5, opacity: x.a === 0 ? 0.75 : 0.95 } : { color: '#6b7480', weight: 2, opacity: 0.6, dashArray: '4 6' };
+    mapState.stauLines[stau.city.indexOf(x)] = L.polyline(x.lines, style)
+      .bindPopup(`<b>${esc(x.name)}</b><br>${st ? st[0] : 'gerade kein Messwert'}`, { maxWidth: 260 }).addTo(lay);
+  }
+  for (const x of (stau.ab || [])) {
+    if (x.kind === 'warning' && x.jam && x.lines.length) {
+      L.polyline(x.lines, { color: STAU[2][1], weight: 7, opacity: 0.95 })
+        .bindPopup(`<b>${esc(abLine(x))}</b>${x.delay ? ` · +${x.delay} Min` : ''}<br>${esc([x.title, ...x.events].filter(Boolean).join(' · '))}`, { maxWidth: 260 }).addTo(lay);
+    } else if (x.kind === 'closure' && x.pos && (!x.future || x.text.includes(`${pad(new Date(now).getDate())}.${pad(new Date(now).getMonth() + 1)}.`))) {
+      L.marker(x.pos, { icon: L.divIcon({ className: 'stauico', html: '<span>⛔</span>', iconSize: [22, 22] }) })
+        .bindPopup(`<b>${esc(x.road + ': ' + (x.dir || x.title))}</b><br>${esc([x.dir ? x.title : '', x.when].filter(Boolean).join(' · '))}`, { maxWidth: 260 }).addTo(lay);
+    }
+  }
+  const sites = L.layerGroup();
+  for (const x of (stau.sites || [])) {
+    if (x.von > now || x.bis < now) continue;
+    L.marker(x.pos, { icon: L.divIcon({ className: 'stauico small', html: '<span>🚧</span>', iconSize: [18, 18] }) })
+      .bindPopup(`<b>${esc(x.name)}</b><br>${esc(x.text)}`, { maxWidth: 260 }).addTo(sites);
+  }
+  mapState.stauSites = sites;
+  const zoom = () => { if (!mapState.map || !stauOn) return; if (map.getZoom() >= 14) lay.addLayer(sites); else lay.removeLayer(sites); };
+  if (mapState.stauZoom) map.off('zoomend', mapState.stauZoom);
+  mapState.stauZoom = zoom;
+  map.on('zoomend', zoom);
+  zoom();
+}
+
+// Karte und Kasten darunter auffrischen, ohne die Kartenansicht zu verlieren
+function updateStau() {
+  const fab = document.querySelector('.mapfab.stau');
+  if (fab) fab.classList.toggle('on', stauOn);
+  const box = $('#stauBox');
+  if (box) box.innerHTML = stauOn ? stauCard(Date.now(), 'map') : '';
+  drawStau();
+}
+
 // Reiter „Radar“: alles auf einen Blick
 // Farbe je Ort – gleich in Liste und Zeitstrahl: Stadion grün, Arena rot, Messe blau, Konzerthallen lila
 function evColor(ev) {
@@ -1676,7 +1873,7 @@ function viewRadar() {
       <h2>${title}</h2>
       ${list.length ? `<ul class="list">${list.map(x => radarRow(x, now)).join('')}</ul>`
         : `<p class="muted">${title.startsWith('🔥') ? 'Gerade nichts Besonderes – normaler Betrieb. Schau auf die Karte für die besten Stände.' : 'Nichts angekündigt.'}</p>`}
-    </section>`).map((h, i) => i === 1 ? radarTimeline(now) + h : h).join('')}
+    </section>`).map((h, i) => i === 1 ? radarTimeline(now) + stauCard(now, 'radar') + h : h).join('')}
     <section class="card">
       <h2>Datenstand</h2>
       <table class="t">${status.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
@@ -2510,6 +2707,32 @@ const ACTIONS = {
   routePick(el) { pickRouteAlt(Number(el.dataset.i)); },
   hereAgain() { locateHere(true); },
   goRadar() { tab = 'radar'; render(); window.scrollTo(0, 0); refreshRadar(false); },
+  stauToggle() {
+    stauOn = !stauOn;
+    try { localStorage.setItem('taxicoach.stau', stauOn ? '1' : '0'); } catch (e) { /* dann gilt es nur bis zum Schließen */ }
+    updateStau();
+    if (stauOn) { toast('Stauradar an – Verkehr wird geladen …'); loadStau(false).then(updateStau); }
+  },
+  stauRefresh() {
+    toast('Verkehr wird aktualisiert …');
+    loadStau(true).then(() => {
+      if (tab === 'plaetze' && placesMode === 'karte') updateStau(); else if (tab === 'radar' && !sheetOpen()) render();
+      toast(stau.error ? 'Verkehrsdaten nicht erreichbar' : 'Verkehr aktualisiert');
+    });
+  },
+  stauMap() {
+    stauOn = true;
+    try { localStorage.setItem('taxicoach.stau', '1'); } catch (e) { /* egal */ }
+    tab = 'plaetze'; placesMode = 'karte'; render(); window.scrollTo(0, 0);
+  },
+  stauGo(el) {
+    const line = mapState.stauLines && mapState.stauLines[el.dataset.i];
+    if (!line || !mapState.map) return;
+    const box = $('#map');
+    if (box) window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + window.scrollY - 80), behavior: 'smooth' });
+    mapState.map.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 15, animate: false });
+    line.openPopup();
+  },
   radarRefresh() {
     radar.bahnAt = 0; radar.rainAt = 0; radar.loadedAt = 0;
     toast('Wird aktualisiert …');

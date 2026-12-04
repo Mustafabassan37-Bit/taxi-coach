@@ -390,3 +390,19 @@ a.btn { text-decoration: none; }
 .pl-go { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%;
   background: var(--card2); border: 1px solid var(--line); text-decoration: none; font-size: 20px; }
 .jetzt .sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+/* Stauradar */
+.mapfab.stau { top: 62px; }
+.mapfab.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(0,0,0,.5); }
+#stauBox:not(:empty) { margin-top: 12px; }
+.stau-kpis { display: flex; gap: 8px; margin: 2px 0 10px; }
+.sk { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px;
+  background: var(--card2); border-bottom: 4px solid var(--c); font-size: 14px; color: var(--muted); }
+.sk b { font-size: 26px; line-height: 1; color: var(--text); }
+.sd { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+.good-line { color: var(--good); font-weight: 600; margin: 6px 0; }
+.stau .toprow b { font-weight: 600; text-align: left; }
+.stau-more li { align-items: flex-start; }
+.stauico span { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; font-size: 16px;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+.stauico.small span { width: 18px; height: 18px; font-size: 13px; }
