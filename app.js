@@ -1455,11 +1455,20 @@ function jetztCard(now) {
   if (!j) return radarBanner(now);
   const p = hpByName(j.place);
   const more = radarItems(now).filter(x => x.prio >= 2).length;
+  // Echte Fahrzeit dorthin, wenn die App weiß, wo du stehst
+  let etaLine = '';
+  const from = myFrom();
+  if (p && from && !S.trip && distM(from, p.pos) > 250) {
+    const e = etaGet(from, p.pos);
+    if (e) etaLine = `<div class="j-eta${etaSlow(e) ? ' slow' : ''}">🚗 ${esc(etaText(e))}${e.delay < 2 ? ' – der Weg ist frei' : ''}</div>`;
+    else if (e === undefined) etaLoad(from, p.pos).then(v => { if (v && tab === 'heute' && !sheetOpen()) render(); });
+  }
   return `<section class="card jetzt ${j.lvl}">
     <div class="j-label">${j.icon} ${esc(j.label)}</div>
     <div class="j-place">${esc(j.place)}</div>
     <div class="j-why">${esc(j.why)}</div>
     ${j.sub ? `<div class="sub">${esc(j.sub)}</div>` : ''}
+    ${etaLine}
     <div class="row j-btns">
       ${p ? `<a class="btn primary" href="${mapsDir(p.pos[0], p.pos[1])}" target="_blank" rel="noopener">🧭 Hinfahren</a>` : ''}
       <button type="button" class="btn" data-act="goRadar">Radar${more > 1 ? ` (${more})` : ''} ›</button>
@@ -1605,9 +1614,10 @@ async function loadStau(force) {
   if (!force && stau.at && Date.now() - stau.at < 4 * 60000) return;
   stau.loading = true;
   const q = (layer, fields) => `${STAU_URL}/${layer}/query?where=1%3D1&outFields=${fields}&outSR=4326&geometryPrecision=5&f=geojson`;
-  const [city, sites, ...ab] = await Promise.allSettled([
+  const [city, sites, tt, ...ab] = await Promise.allSettled([
     getJson(q(3, 'name,auslastung')),
     getJson(q(0, 'name,datum_von,datum_bis,typ,beschreibung')),
+    loadTtIncidents(),
     ...AB_ROADS.flatMap(r => ['warning', 'closure'].map(k =>
       getJson(`https://verkehr.autobahn.de/o/autobahn/${r}/services/${k}`).then(j => (j[k] || []).filter(abNear).map(x => abItem(r, k, x)))))
   ]);
@@ -1621,6 +1631,7 @@ async function loadStau(force) {
       bis: f.properties.datum_bis, typ: f.properties.typ, text: f.properties.beschreibung || '', pos: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }));
     any = true;
   }
+  if (tt.status === 'fulfilled') { stau.tt = tt.value; any = true; } else stau.tt = null;
   const abOk = ab.filter(r => r.status === 'fulfilled');
   if (abOk.length) {
     const seen = new Set();
@@ -1634,7 +1645,7 @@ async function loadStau(force) {
 }
 
 function stauSummary(now) {
-  const city = stau.city || [], ab = stau.ab || [];
+  const city = stau.city || [], ab = stau.ab || [], tt = stau.tt || [];
   const d = new Date(now);
   const today = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)}`;
   return {
@@ -1644,7 +1655,9 @@ function stauSummary(now) {
     abHint: ab.filter(x => x.kind === 'warning' && !x.jam),
     abToday: ab.filter(x => x.kind === 'closure' && x.future && x.text.includes(today)),
     abFixed: ab.filter(x => x.kind === 'closure' && !x.future),
-    sites: (stau.sites || []).filter(x => x.von <= now && x.bis >= now)
+    sites: (stau.sites || []).filter(x => x.von <= now && x.bis >= now),
+    ttJam: tt.filter(x => x.cat === 6).sort((a, b) => b.delay - a.delay || b.len - a.len),
+    ttOther: tt.filter(x => x.cat !== 6).sort((a, b) => (a.cat === 1 ? 0 : 1) - (b.cat === 1 ? 0 : 1))
   };
 }
 
@@ -1671,13 +1684,33 @@ function stauCard(now, where) {
   const todayRows = u.abToday.map(x => row('#98a2b3', `⛔ ${abLine(x)}`, [x.title, x.when].filter(Boolean).join(' · ')));
   const more = (title, list) => list.length ? `<details class="tips-more"><summary>${title} (${list.length})</summary><ul class="list stau-more">${list.join('')}</ul></details>` : '';
   const li = (a, b) => `<li><div class="grow"><div>${esc(a)}</div>${b ? `<div class="sub">${esc(b)}</div>` : ''}</div></li>`;
-  return `<section class="card stau">${head}
+  let top;
+  if (stau.tt) {
+    // Echter Verkehr von TomTom: alle Straßen, nicht nur die Messstellen der Stadt
+    const ttIdx = x => 't' + stau.tt.indexOf(x);
+    const acc = u.ttOther.filter(x => x.cat === 1), rest = u.ttOther.filter(x => x.cat !== 1);
+    const worst = u.ttJam.length ? u.ttJam[0].delay : 0;
+    top = `<div class="stau-kpis">
+      <span class="sk" style="--c:${STAU[2][1]}"><b>${u.ttJam.length}</b> ${u.ttJam.length === 1 ? 'Stau' : 'Staus'}</span>
+      <span class="sk" style="--c:${STAU[1][1]}"><b>${u.ttOther.length}</b> ${u.ttOther.length === 1 ? 'Störung' : 'Störungen'}</span>
+      <span class="sk" style="--c:${worst >= 5 ? STAU[2][1] : worst >= 2 ? STAU[1][1] : STAU[0][1]}"><b>+${worst}</b> Min längster</span>
+    </div>
+    ${acc.length ? `<ul class="list toplist">${acc.map(x => row(STAU[2][1], '⚠️ ' + ttName(x), ttSub(x), ttIdx(x))).join('')}</ul>` : ''}
+    ${u.ttJam.length ? `<ul class="list toplist">${u.ttJam.slice(0, 8).map(x => row(STAU[x.mag >= 3 ? 2 : 1][1], ttName(x), ttSub(x), ttIdx(x))).join('')}</ul>` : '<p class="good-line">✓ Kein Stau in Köln und Umgebung gemeldet.</p>'}
+    ${more('Weitere Staus', u.ttJam.slice(8).map(x => li(ttName(x), ttSub(x))))}
+    ${more('Pannen und gesperrte Spuren', rest.map(x => li(ttName(x), ttSub(x))))}
+    ${more('Messstellen der Stadt Köln mit Stau oder zähem Verkehr', [...u.jam, ...u.slow].map(x => li(x.name, x.a === 2 ? 'Stau' : 'zähfließend')))}`;
+  } else {
+    top = `<p class="muted small">Der Live-Verkehr von TomTom ist gerade nicht erreichbar. Es gelten die Messstellen der Stadt Köln.</p>
     ${stau.city ? `<div class="stau-kpis">
       <span class="sk" style="--c:${STAU[2][1]}"><b>${u.jam.length}</b> Stau</span>
       <span class="sk" style="--c:${STAU[1][1]}"><b>${u.slow.length}</b> zäh</span>
       <span class="sk" style="--c:${STAU[0][1]}"><b>${u.free.length}</b> frei</span>
     </div>` : '<p class="muted">Die Verkehrslage der Stadt Köln ist gerade nicht erreichbar.</p>'}
-    ${cityRows.length ? `<ul class="list toplist">${cityRows.join('')}</ul>` : stau.city ? '<p class="good-line">✓ In der Stadt läuft es: kein Stau gemeldet.</p>' : ''}
+    ${cityRows.length ? `<ul class="list toplist">${cityRows.join('')}</ul>` : stau.city ? '<p class="good-line">✓ In der Stadt läuft es: kein Stau gemeldet.</p>' : ''}`;
+  }
+  return `<section class="card stau">${head}
+    ${top}
     <h3>Autobahn rund um Köln</h3>
     ${stau.ab ? (abRows.length ? `<ul class="list toplist">${abRows.join('')}</ul>` : '<p class="good-line">✓ Kein Stau gemeldet.</p>') : '<p class="muted">Die Autobahn-Meldungen sind gerade nicht erreichbar.</p>'}
     ${todayRows.length ? `<h3>Heute gesperrt (Autobahn)</h3><ul class="list toplist">${todayRows.join('')}</ul>` : ''}
@@ -1685,7 +1718,7 @@ function stauCard(now, where) {
     ${more('Dauer-Sperrungen auf der Autobahn', u.abFixed.map(x => li(`${x.road}: ${x.dir || x.title}`, [x.dir ? x.title : '', x.when].filter(Boolean).join(' · '))))}
     ${more('Baustellen und Sperrungen in der Stadt', u.sites.map(x => li(x.name, x.text)))}
     ${btns}
-    <p class="muted small" style="margin-top:10px">Quellen: Stadt Köln (${(stau.city || []).length} Hauptstraßen${u.none.length ? `, ${u.none.length} gerade ohne Messwert` : ''}) und Autobahn GmbH (bis ${AB_KM} km um Köln). Für die Fahrt selbst nutzt „Hinfahren“ den Live-Verkehr von Google Maps.${where === 'map' ? ' Auf der Karte: grau gestrichelt = gerade kein Messwert, 🚧 Baustellen beim Hineinzoomen.' : ''}</p>
+    <p class="muted small" style="margin-top:10px">Quellen: ${stau.tt ? 'TomTom (Live-Verkehr auf allen Straßen), ' : ''}Stadt Köln (Baustellen und ${(stau.city || []).length} Messstrecken) und Autobahn GmbH (bis ${AB_KM} km um Köln).${where === 'map' ? ' Farben auf der Karte: grün = frei, gelb und orange = langsam, rot = Stau, grau = gesperrt. 🚧 Baustellen beim Hineinzoomen.' : ''} Für die Fahrzeit zu einem Vorschlag geht dein Halteplatz oder dein Standort an TomTom.</p>
   </section>`;
 }
 
@@ -1695,17 +1728,31 @@ function drawStau() {
   if (!L || !map || !lay) return;
   lay.clearLayers();
   mapState.stauLines = {};
-  if (!stauOn) { map.removeLayer(lay); return; }
+  if (!mapState.ttFlow) {
+    mapState.ttFlow = L.tileLayer(`${TT_API}/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.png?key=${TT_KEY}&thickness=3&tileSize=512`,
+      { tileSize: 512, zoomOffset: -1, maxZoom: 19, opacity: 0.85, attribution: 'Verkehr © TomTom' });
+  }
+  if (!stauOn) { map.removeLayer(lay); map.removeLayer(mapState.ttFlow); return; }
+  map.addLayer(mapState.ttFlow);
   map.addLayer(lay);
   const now = Date.now();
   const order = [...(stau.city || [])].sort((a, b) => (STAU[a.a] ? a.a : -1) - (STAU[b.a] ? b.a : -1));   // Stau zuletzt = oben
-  for (const x of order) {
+  for (const x of (stau.tt ? [] : order)) {   // mit TomTom zeigen die Verkehrs-Kacheln alle Straßen
     if (!x.lines.length) continue;
     const st = STAU[x.a];
     const style = st ? { color: st[1], weight: x.a === 2 ? 7 : x.a === 1 ? 6 : 3.5, opacity: x.a === 0 ? 0.75 : 0.95 } : { color: '#6b7480', weight: 2, opacity: 0.6, dashArray: '4 6' };
     mapState.stauLines[stau.city.indexOf(x)] = L.polyline(x.lines, style)
       .bindPopup(`<b>${esc(x.name)}</b><br>${st ? st[0] : 'gerade kein Messwert'}`, { maxWidth: 260 }).addTo(lay);
   }
+  // Staus und Störungen von TomTom: die Farbe kommt aus den Verkehrs-Kacheln, hier nur zum Antippen
+  (stau.tt || []).forEach((x, i) => {
+    const jam = x.cat === 6;
+    const pop = `<b>${esc(ttName(x))}</b><br>${esc(ttSub(x))}`;
+    mapState.stauLines['t' + i] = L.polyline(x.lines, { color: jam ? STAU[2][1] : '#e6eaef', weight: 12, opacity: jam ? 0.3 : 0.22 }).bindPopup(pop, { maxWidth: 260 }).addTo(lay);
+    if (x.cat === 1 || x.cat === 14) {
+      L.marker(x.lines[0][0], { icon: L.divIcon({ className: 'stauico', html: '<span>⚠️</span>', iconSize: [22, 22] }) }).bindPopup(pop, { maxWidth: 260 }).addTo(lay);
+    }
+  });
   for (const x of (stau.ab || [])) {
     if (x.kind === 'warning' && x.jam && x.lines.length) {
       L.polyline(x.lines, { color: STAU[2][1], weight: 7, opacity: 0.95 })
@@ -1736,6 +1783,88 @@ function updateStau() {
   const box = $('#stauBox');
   if (box) box.innerHTML = stauOn ? stauCard(Date.now(), 'map') : '';
   drawStau();
+}
+
+/* ---------- TomTom: echter Verkehr (Fahrzeit, Staus, Farben auf der Karte) ---------- */
+
+// Der Schlüssel darf hier stehen: Er gehört zu einem kostenlosen Konto und ist bei TomTom
+// auf die Adresse dieser App beschränkt (Domain whitelisting). Von anderen Seiten aus wird er abgelehnt.
+const TT_KEY = '3GyJbdPWVwnw2ytECYccVA0nQZwx0YIS';
+const TT_API = 'https://api.tomtom.com';
+const TT_BBOX = '6.75,50.82,7.20,51.08';   // Köln mit Umland
+const TT_DAY_MAX = 1800;                    // frei sind 2.500 Abfragen am Tag – die App bleibt deutlich darunter
+
+// Zählt die Abfragen des Tages mit. false = für heute ist Schluss (Karte und Stadt-Daten laufen weiter).
+function ttBudget() {
+  const day = dayKey(Date.now());
+  let c;
+  try { c = JSON.parse(localStorage.getItem('taxicoach.tt') || '{}'); } catch (e) { c = {}; }
+  if (!c || c.day !== day) c = { day, n: 0 };
+  if (c.n >= TT_DAY_MAX) return false;
+  c.n++;
+  try { localStorage.setItem('taxicoach.tt', JSON.stringify(c)); } catch (e) { /* dann wird eben nicht gezählt */ }
+  return true;
+}
+
+// Staus, Unfälle, Pannen und gesperrte Spuren (ohne Baustellen und Vollsperrungen – die kommen von der Stadt)
+async function loadTtIncidents() {
+  if (!ttBudget()) throw new Error('Tagesgrenze');
+  const fields = '{incidents{geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,events{description},from,to,length,delay,roadNumbers}}}';
+  const j = await getJson(`${TT_API}/traffic/services/5/incidentDetails?key=${TT_KEY}&bbox=${TT_BBOX}&fields=${encodeURIComponent(fields)}&language=de-DE&categoryFilter=0,1,2,3,4,5,6,7,10,11,14&timeValidityFilter=present`);
+  return (j.incidents || []).map(x => {
+    const p = x.properties || {};
+    const text = [...new Set((p.events || []).map(e => e.description).filter(Boolean))].join(', ');
+    return { cat: p.iconCategory, mag: p.magnitudeOfDelay || 0, delay: Math.round((p.delay || 0) / 60), len: Math.round(p.length || 0),
+      from: p.from || '', to: p.to || '', road: (p.roadNumbers || []).find(r => /^[AB]\d/.test(r)) || '', text: text || 'Störung', lines: geoLines(x.geometry) };
+  }).filter(x => x.lines.length && x.lines[0].length);
+}
+
+const ttName = x => (x.road ? x.road + ': ' : '') + (x.from && x.to && x.from !== x.to ? `${x.from} → ${x.to}` : x.from || x.to || 'Straße');
+const ttSub = x => [x.text, x.delay ? `+${x.delay} Min` : '', x.len >= 100 ? fmtDist(x.len) : ''].filter(Boolean).join(' · ');
+
+// Von hier aus wird gerechnet: der gewählte Halteplatz, sonst der zuletzt abgerufene Standort
+function myFrom() {
+  const here = S.stand ? hpByName(S.stand.name) : null;
+  return here ? here.pos : posFresh() ? [myPos.lat, myPos.lon] : null;
+}
+
+// Echte Fahrzeit mit Verkehr. Je Ziel wird der Wert 5 Minuten gemerkt (solange man sich kaum bewegt hat).
+const ttEta = new Map();   // Ziel → { from, at, v, p }   v = null: Abfrage hat nicht geklappt
+const ttKey = b => b[0].toFixed(4) + ',' + b[1].toFixed(4);
+
+// Sofort: gemerkter Wert ({ min, delay, km }), null (nicht erreichbar) oder undefined (noch nicht gefragt)
+function etaGet(a, b) {
+  const e = ttEta.get(ttKey(b));
+  return e && !e.p && Date.now() - e.at < 5 * 60000 && distM(e.from, a) < 500 ? e.v : undefined;
+}
+
+function etaLoad(a, b) {
+  const k = ttKey(b), e = ttEta.get(k);
+  if (e && e.p) return e.p;
+  const known = etaGet(a, b);
+  if (known !== undefined) return Promise.resolve(known);
+  const done = v => { ttEta.set(k, { from: a, at: Date.now(), v }); return v; };
+  if (navigator.onLine === false || !ttBudget()) return Promise.resolve(done(null));
+  const p = getJson(`${TT_API}/routing/1/calculateRoute/${a[0]},${a[1]}:${b[0]},${b[1]}/json?key=${TT_KEY}&traffic=true&travelMode=car&routeRepresentation=summaryOnly&computeTravelTimeFor=all`, 8000)
+    .then(j => {
+      const s = j.routes[0].summary;
+      const free = s.noTrafficTravelTimeInSeconds || s.travelTimeInSeconds;
+      return done({ min: Math.max(1, Math.round(s.travelTimeInSeconds / 60)), delay: Math.max(0, Math.round((s.travelTimeInSeconds - free) / 60)), km: s.lengthInMeters / 1000 });
+    })
+    .catch(() => done(null));
+  ttEta.set(k, { from: a, at: Date.now(), v: undefined, p });
+  return p;
+}
+
+// Lohnt der Weg nicht? Ab 4 Minuten Zeitverlust, oder wenn ein kurzer Weg fast doppelt so lange dauert.
+const etaSlow = e => !!e && (e.delay >= 4 || (e.delay >= 2 && e.delay >= 0.4 * (e.min - e.delay)));
+const etaText = e => `${e.min} Min Fahrt` + (e.delay >= 2 ? `, davon ${e.delay} Min Stau` : '');
+const etaSpeech = e => `${e.min} Minuten Fahrt` + (e.delay >= 2 ? `, davon ${e.delay} Minuten Stau.` : '. Der Weg ist frei.');
+
+// Fahrzeiten zu allen Vorschlägen des Leerlauf-Weckers holen
+function idleEtas() {
+  const a = idleAdvice(Date.now()), from = myFrom();
+  return a && from ? Promise.all(a.list.map(c => etaLoad(from, c.p.pos))) : Promise.resolve();
 }
 
 /* ---------- Leerlauf-Wecker: nächster guter Platz, mit Blick auf den Stau ---------- */
@@ -1775,8 +1904,7 @@ function idleSinceT() {
 // Vorschlag: der beste andere Platz – möglichst einer, zu dem der Weg frei ist
 function idleAdvice(now) {
   const cur = S.stand ? S.stand.name : '';
-  const here = cur ? hpByName(cur) : null;
-  const from = here ? here.pos : posFresh() ? [myPos.lat, myPos.lon] : null;
+  const from = myFrom();
   const cands = [];
   const add = (place, why) => { if (place && place !== cur && !cands.some(c => c.place === place) && hpByName(place)) cands.push({ place, why }); };
   const j = jetztPick(now);
@@ -1790,11 +1918,17 @@ function idleAdvice(now) {
   }
   const list = cands.slice(0, 5).map(c => {
     const p = hpByName(c.place);
-    return Object.assign(c, { p, d: from ? distM(from, p.pos) : null, block: from ? stauOnWay(from, p.pos) : null });
+    // eta = echte Fahrzeit von TomTom (wenn schon da), block = grobe Prüfung mit den Messstellen der Stadt
+    return Object.assign(c, { p, d: from ? distM(from, p.pos) : null, eta: from ? etaGet(from, p.pos) : undefined, block: from ? stauOnWay(from, p.pos) : null });
   });
   if (!list.length) return null;
-  const pick = list.find(c => !c.block || !c.block.length) || list[0];
-  return { pick, first: list[0] };
+  // Fehlende Fahrzeiten im Hintergrund holen und die Karte danach einmal neu zeichnen
+  if (from && list.some(c => c.eta === undefined)) {
+    Promise.all(list.map(c => etaLoad(from, c.p.pos))).then(() => { if (tab === 'heute' && !sheetOpen() && !S.trip) render(); });
+  }
+  const bad = c => c.eta ? etaSlow(c.eta) : !!(c.block && c.block.length);
+  const pick = list.find(c => !bad(c)) || list[0];
+  return { pick, first: list[0], list };
 }
 
 const blockText = b => `${b[0].a === 2 ? 'Stau' : 'Zäher Verkehr'} auf ${b.slice(0, 2).map(x => x.name).join(' und ')}`;
@@ -1803,14 +1937,18 @@ function idleCardHtml(now, idleMin) {
   const a = idleAdvice(now);
   if (!a) return `<section class="card hint warn"><h2>⏰ Seit ${idleMin} Minuten keine Fahrt</h2><p>Wechsle den Standort.</p></section>`;
   const x = a.pick;
-  const way = !x.block ? '' : x.block.length ? `<p class="bad">⚠️ Auf dem Weg: ${esc(blockText(x.block))}</p>` : '<p class="good-line">✓ Kein Stau auf dem Weg gemeldet</p>';
-  const skipped = a.first !== x && a.first.block && a.first.block.length
-    ? `<p class="muted small">${esc(a.first.place)} wäre sonst die erste Wahl – auf dem Weg dorthin ist aber ${esc(blockText(a.first.block).replace(/^Zäher/, "zäher"))}.</p>` : '';
+  const way = x.eta ? `<p class="${etaSlow(x.eta) ? 'bad' : 'good-line'}">🚗 ${esc(etaText(x.eta))}${x.eta.delay < 2 ? ' – der Weg ist frei' : ''}</p>`
+    : !x.block ? '' : x.block.length ? `<p class="bad">⚠️ Auf dem Weg: ${esc(blockText(x.block))}</p>` : '<p class="good-line">✓ Kein Stau auf dem Weg gemeldet</p>';
+  const f = a.first;
+  const skipped = f === x ? ''
+    : f.eta && etaSlow(f.eta) ? `<p class="muted small">${esc(f.place)} wäre sonst die erste Wahl – dorthin sind es aber ${f.eta.min} Min, davon ${f.eta.delay} Min Stau.</p>`
+    : !f.eta && f.block && f.block.length ? `<p class="muted small">${esc(f.place)} wäre sonst die erste Wahl – auf dem Weg dorthin ist aber ${esc(blockText(f.block).replace(/^Zäher/, 'zäher'))}.</p>` : '';
+  const dist = x.eta ? `${x.eta.km.toFixed(1).replace('.', ',')} km` : x.d != null ? `${fmtDist(x.d)} Luftlinie` : '';
   return `<section class="card hint warn">
     <h2>⏰ Seit ${idleMin} Minuten keine Fahrt</h2>
     <p class="muted small" style="margin:0">Wechsle den Standort. Vorschlag:</p>
     <div class="j-place" style="font-size:28px">${esc(x.place)}</div>
-    <div class="sub">${esc(x.why)}${x.d != null ? ` · ${fmtDist(x.d)} Luftlinie` : ''}</div>
+    <div class="sub">${esc(x.why)}${dist ? ` · ${dist}` : ''}</div>
     ${way}${skipped}
     <div class="row" style="margin-top:10px">
       <a class="btn primary" href="${mapsDir(x.p.pos[0], x.p.pos[1])}" target="_blank" rel="noopener">🧭 Hinfahren</a>
@@ -1901,18 +2039,20 @@ function watchTick() {
   if (!activeShift() || S.trip) return;
   const since = idleSinceT(), idleMin = Math.floor((now - since) / 60000);
   if (idleMin < 20) return;
-  const fresh = stau.at && Date.now() - stau.at < 5 * 60000;
-  const ring = () => {
-    const key = since + '|' + Math.floor(idleMin / 20);   // nach 20, 40, 60 … Minuten je einmal
-    if (idleRung.has(key)) return;
-    idleRung.add(key);
+  const key = since + '|' + Math.floor(idleMin / 20);   // nach 20, 40, 60 … Minuten je einmal
+  if (idleRung.has(key)) return;
+  idleRung.add(key);
+  // Erst frische Verkehrsdaten und echte Fahrzeiten holen, dann melden
+  const fresh = stau.at && now - stau.at < 5 * 60000;
+  (fresh ? Promise.resolve() : loadStau(false).catch(() => {})).then(idleEtas).catch(() => {}).then(() => {
+    if (!activeShift() || S.trip) return;
     const a = idleAdvice(Date.now());
     const x = a && a.pick;
     toast(x ? `⏰ ${idleMin} Min ohne Fahrt – Vorschlag: ${x.place}` : `⏰ ${idleMin} Min ohne Fahrt – Standort wechseln`);
-    speak(`Seit ${idleMin} Minuten keine Fahrt.` + (x ? ` Vorschlag: ${x.place}. ${x.block ? (x.block.length ? 'Achtung: ' + blockText(x.block) + '.' : 'Kein Stau auf dem Weg gemeldet.') : ''}` : ' Wechsle den Standort.'));
-  };
-  if (fresh) ring();
-  else loadStau(false).catch(() => {}).then(() => { ring(); if (tab === 'heute' && !sheetOpen()) render(); });
+    const way = !x ? '' : x.eta ? etaSpeech(x.eta) : x.block ? (x.block.length ? 'Achtung: ' + blockText(x.block) + '.' : 'Kein Stau auf dem Weg gemeldet.') : '';
+    speak(`Seit ${idleMin} Minuten keine Fahrt.` + (x ? ` Vorschlag: ${x.place}. ${way}` : ' Wechsle den Standort.'));
+    if (tab === 'heute' && !sheetOpen()) render();
+  });
 }
 
 // Reiter „Radar“: alles auf einen Blick
@@ -3056,6 +3196,7 @@ const ACTIONS = {
     toast('Verkehr wird aktualisiert …');
     loadStau(true).then(() => {
       if (tab === 'plaetze' && placesMode === 'karte') updateStau(); else if (tab === 'radar' && !sheetOpen()) render();
+      if (mapState.ttFlow && mapState.map && mapState.map.hasLayer(mapState.ttFlow)) mapState.ttFlow.redraw();   // Verkehrsfarben neu holen
       toast(stau.error ? 'Verkehrsdaten nicht erreichbar' : 'Verkehr aktualisiert');
     });
   },

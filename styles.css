@@ -421,3 +421,7 @@ a.btn { text-decoration: none; }
 .voicebtn { display: block; margin: -4px 0 14px auto; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line);
   background: var(--card2); color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .voicebtn.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+
+/* Echte Fahrzeit (TomTom) in der Jetzt-Karte */
+.j-eta { margin-top: 8px; font-weight: 700; color: var(--good); }
+.j-eta.slow { color: var(--bad); }
