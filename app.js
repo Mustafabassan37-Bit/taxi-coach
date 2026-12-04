@@ -312,37 +312,135 @@ function checklistCard() {
   </section>`;
 }
 
+/* ---------- Ordnung: Nebensachen sind zugeklappt, bis man sie antippt ---------- */
+
+// Was aufgeklappt wurde, bleibt offen, solange die App offen ist (die Seite baut sich alle 30 Sekunden neu auf)
+const foldOpen = {};
+function fold(key, title, hint, inner) {
+  if (!inner) return '';
+  return `<details class="fold" data-fold="${key}"${foldOpen[key] ? ' open' : ''}>
+    <summary><span class="grow"><b>${title}</b>${hint ? `<span class="sub">${esc(hint)}</span>` : ''}</span><span class="fold-x" aria-hidden="true">›</span></summary>
+    ${inner}
+  </details>`;
+}
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (d && d.dataset && d.dataset.fold) foldOpen[d.dataset.fold] = d.open;
+}, true);
+
+// Sprachansage: kleiner Schalter oben in der Kopfzeile, auf jeder Seite gleich
+function voiceTop() {
+  let b = $('#voiceTop');
+  if (!canSpeak()) { if (b) b.remove(); return; }
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'voiceTop'; b.type = 'button'; b.dataset.act = 'voiceToggle';
+    $('#top').insertBefore(b, $('#clock'));
+  }
+  const on = !!S.settings.voice;
+  b.className = 'voicetop' + (on ? ' on' : '');
+  b.textContent = on ? '🔊 Ansage an' : '🔈 Ansage aus';
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+// Live-Ticker auf „Heute“: das Wichtigste von jetzt in kurzen Zeilen, das Dringendste oben
+function tickerCard(now) {
+  // Was groß in der Jetzt-Karte steht, kommt hier nicht noch einmal
+  const j = S.trip ? null : jetztPick(now);
+  const all = radarItems(now).filter(x => x.prio >= 1 && !(j && j.why === x.text));
+  const hot = all.filter(x => x.prio >= 2);
+  const list = hot.concat(all.filter(x => x.prio === 1)).slice(0, 4);
+  const rest = all.length - list.length;
+  const when = x => {
+    if (x.kind === 'raus') return 'jetzt';
+    // Steht eine Uhrzeit im Text (Zug kommt 23:42, Regen ab 23:10), dann diese zeigen
+    const m = x.ev ? null : x.text.match(/[0-9][0-9]:[0-9][0-9]/);
+    if (m) return m[0];
+    if (!x.ev && x.prio >= 2) return 'jetzt';
+    const t = x.ev ? (x.kind === 'laeuft' ? x.ev.end - 20 * 60000 : x.ev.start) : NaN;
+    return isFinite(t) && t > now ? hhmm(t) : x.prio >= 2 ? 'jetzt' : 'heute';
+  };
+  // Kurze Zeilen: vorn der Ort, an dem man stehen soll
+  const short = x => {
+    const ev = x.ev;
+    if (!ev || !ev.titel || !ev.stand || !ev.ort || x.ownSub) return [x.text, x.sub];
+    if (x.kind === 'raus') return [`${ev.stand}: Leute kommen raus`, `${ev.titel} · Ende ca. ${hhmm(ev.end)}`];
+    if (x.kind === 'laeuft') return [`${ev.stand}: Ende ca. ${hhmm(ev.end)}`, `${ev.titel} · ab ${hhmm(ev.end - 20 * 60000)} dort stehen`];
+    if (x.kind === 'anreise') return [`${ev.ort}: Anreise läuft`, `${ev.titel} · Beginn ${hhmm(ev.start)}`];
+    return [`${ev.ort}: Beginn ${hhmm(ev.start)}`, `${ev.titel} · Ende ca. ${hhmm(ev.end)}`];
+  };
+  const row = x => {
+    const [a, b] = short(x);
+    return `<li class="tk${x.prio >= 3 ? ' hot' : ''}"><span class="tk-t">${when(x)}</span><span class="ico">${x.icon}</span>
+      <div class="grow"><b>${esc(a)}</b>${b ? `<div class="sub">${esc(b)}</div>` : ''}</div></li>`;
+  };
+  const line = (act, icon, text, sub, cls) => `<li class="tk"><button type="button" class="tk-btn" data-act="${act}"><span class="tk-t">${cls || 'jetzt'}</span><span class="ico">${icon}</span>
+      <span class="grow"><b>${esc(text)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span><span class="more">›</span></button></li>`;
+
+  // Verkehr in einer Zeile
+  let stauLine = '';
+  if (stau.at) {
+    const u = stauSummary(now);
+    if (stau.tt) {
+      const n = u.ttJam.length, worst = n ? u.ttJam[0].delay : 0;
+      stauLine = line('stauMap', '🚦', n ? `${n} ${n === 1 ? 'Stau' : 'Staus'} in Köln` : 'Kein Stau in Köln', n ? `Längster: +${worst} Min · ${ttName(u.ttJam[0])}` : 'Die Straßen sind frei');
+    } else stauLine = line('stauMap', '🚦', `${u.jam.length} Stau, ${u.slow.length} zäh`, 'Messstellen der Stadt Köln');
+  } else stauLine = line('stauMap', '🚦', 'Verkehr', stau.loading ? 'wird geladen …' : 'Antippen für die Staukarte', '…');
+
+  // Uber in einer Zeile
+  const e = [...S.uber].sort((a, b) => b.t - a.t)[0];
+  let uberLine;
+  if (e && now - e.t <= 30 * 60000) {
+    const j = uberJudge(e), min = Math.max(1, Math.round((now - e.t) / 60000));
+    const text = { hoch: `Uber hat die Preise erhöht (+${Math.round((j.rel - 1) * 100)} %)`, normal: 'Uber nimmt normale Preise', ruhig: 'Uber ist billiger als sonst', neu: `Uber: ${eur(e.price)}` }[j.lvl];
+    uberLine = line('goRadar', j.lvl === 'hoch' ? '🔥' : '🚕', text, `geprüft vor ${min} Min`);
+  } else uberLine = line('goRadar', '🚕', 'Uber-Preise prüfen', e ? 'Der letzte Preis ist älter als 30 Minuten' : 'Zeigt dir, ob gerade viel los ist', '?');
+
+  const at = Math.max(radar.bahnAt || 0, radar.rainAt || 0, stau.at || 0);
+  return `<section class="card ticker">
+    <h2><i class="live-dot"></i>Live-Ticker${at ? ` <span class="muted small">Stand ${hhmm(at)} Uhr</span>` : ''}</h2>
+    <ul class="list tk-list">${list.length ? list.map(row).join('') : (j ? '' : '<li class="tk"><span class="tk-t">jetzt</span><span class="ico">✓</span><div class="grow"><b>Nichts Besonderes</b><div class="sub">Normaler Betrieb</div></div></li>')}
+      ${stauLine}${uberLine}</ul>
+    <button type="button" class="btn" data-act="goRadar" style="margin-top:12px;width:100%">${rest > 0 ? `Noch ${rest} mehr im Radar ›` : 'Alles im Radar ›'}</button>
+  </section>`;
+}
+
+// Aufbau der Seite „Heute“: oben „Wohin jetzt?“ und der Live-Ticker, dann Schicht und Umsatz.
+// Alles andere ist zugeklappt.
 function viewToday() {
   const sh = activeShift();
   const now = Date.now();
+  const until = now + 8 * 36e5;
+  const next = planStops(now, until).find(x => x.t > now);
+  const planFold = fold('plan', `🗓️ Dein Plan bis ${hhmm(until)} Uhr`, next ? `Als Nächstes: ${hhmm(next.t)} Uhr ${next.place}` : '', planCard(now));
 
   if (!sh) {
     const last = S.shifts.filter(s => s.end).sort((a, b) => b.end - a.end)[0];
-    let lastCard = '';
+    let lastFold = '';
     if (last) {
       const rides = S.rides.filter(r => r.shiftId === last.id);
       const rev = sum(rides, 'amount');
       const hrs = (last.end - last.start) / 36e5;
-      lastCard = `<section class="card">
-        <h2>Letzte Schicht <span class="muted small">${DAYS[dow(last.start)]} ${hhmm(last.start)}–${hhmm(last.end)}</span></h2>
+      lastFold = fold('last', '📊 Letzte Schicht', `${DAYS[dow(last.start)]} ${hhmm(last.start)}–${hhmm(last.end)} · ${eur(rev)}`, `<section class="card">
         <table class="t">
           <tr><td>Umsatz</td><td><b>${eur(rev)}</b></td></tr>
           <tr><td>Trinkgeld</td><td>${eur(sum(rides, 'tip'))}</td></tr>
           <tr><td>Fahrten</td><td>${rides.length}</td></tr>
           <tr><td>Umsatz pro Stunde</td><td>${hrs > 0.05 ? eur(rev / hrs) : '–'}</td></tr>
         </table>
-      </section>`;
+      </section>`);
     }
-    const intro = S.shifts.length ? '' : `<section class="card hint">
-      <h2>So funktioniert es</h2>
+    const introFold = S.shifts.length ? '' : fold('intro', '❓ So funktioniert es', 'In 3 Schritten erklärt', `<section class="card">
       <p>1. Tippe auf <b>Schicht starten</b>, wenn du losfährst.</p>
       <p>2. Trage nach <b>jeder Fahrt</b> den Betrag und den Einstiegsort ein – das dauert 5 Sekunden.</p>
       <p>3. Der <b>Coach</b> zeigt dir danach, wo und wann du am meisten verdienst.</p>
-    </section>`;
-    return `${jetztCard(now)}${voiceBtn()}${backupCard(now)}<section class="card center">
-        <p class="muted">Keine Schicht aktiv</p>
-        <button class="btn primary big" data-act="shiftStart">Schicht starten</button>
-      </section>${planCard(now)}${intro}${checklistCard()}${lastCard}`;
+    </section>`);
+    const check = checklistCard();
+    const checkFold = fold('check', '✅ Vor der Schicht', `${CHECK.filter((_, i) => S.check.done[i]).length} von ${CHECK.length} erledigt`, check);
+    return `${jetztCard(now)}${backupCard(now)}${tickerCard(now)}${planFold}
+      <section class="card shiftline"><span class="muted">Keine Schicht aktiv</span>
+        <button class="btn" data-act="shiftStart">Schicht starten</button></section>
+      ${checkFold}${lastFold}${introFold}`;
   }
 
   const rides = S.rides.filter(r => r.shiftId === sh.id).sort((a, b) => b.t - a.t);
@@ -376,9 +474,11 @@ function viewToday() {
           <button class="btn" data-act="standLeave">Platz verlassen</button></div>
         </div></section>`;
   } else {
-    actionBlock = `<div class="stack" style="margin-bottom:14px">
+    actionBlock = `<section class="card">
+        <h2>Was machst du gerade?</h2>
+        <div class="stack">
         <button class="btn primary big" data-act="standPick">📍 Ich stehe an einem Halteplatz</button>
-        <button class="btn" data-act="rideNew">＋ Fahrt ohne Halteplatz eintragen</button></div>`;
+        <button class="btn" data-act="rideNew">＋ Fahrt ohne Halteplatz eintragen</button></div></section>`;
   }
 
   let goalLine = '';
@@ -389,31 +489,31 @@ function viewToday() {
   }
 
   const idleCard = S.trip || idleMin < 20 ? '' : idleCardHtml(now, idleMin);
-
-  return `${jetztCard(now)}${voiceBtn()}<div class="kpis">
-      <div class="kpi big">
-        <div class="label">Umsatz diese Schicht</div>
-        <div class="value">${eur(rev)}</div>
-        ${goal > 0 ? `<div class="bar ${rev >= goal ? 'done' : ''}"><i style="width:${pct.toFixed(1)}%"></i></div>
-        <div class="muted small">${esc(goalLine)}</div>` : ''}
-      </div>
-      <div class="kpi"><div class="label">Pro Stunde</div><div class="value">${perH ? eur0(perH) : '–'}</div></div>
-      <div class="kpi"><div class="label">Fahrten</div><div class="value">${rides.length}</div></div>
-      <div class="kpi"><div class="label">Trinkgeld</div><div class="value">${eur0(tips)}</div></div>
-      <div class="kpi"><div class="label">Schichtdauer</div><div class="value" style="font-size:20px">${dur(now - sh.start)}</div></div>
-    </div>
-    ${actionBlock}
-    ${idleCard}
-    ${planCard(now)}
-    <section class="card">
-      <h2>Fahrten dieser Schicht</h2>
+  const facts = [`${rides.length} ${rides.length === 1 ? 'Fahrt' : 'Fahrten'}`, perH ? `${eur0(perH)} pro Stunde` : '', tips ? `${eur0(tips)} Trinkgeld` : '', `seit ${dur(now - sh.start)}`].filter(Boolean).join(' · ');
+  const ridesFold = fold('rides', '🧾 Fahrten dieser Schicht', rides.length ? `${rides.length} ${rides.length === 1 ? 'Fahrt' : 'Fahrten'} · ${eur(rev)}` : 'Noch keine Fahrt eingetragen', `<section class="card">
       ${rides.length ? `<ul class="list">${rides.map(r => `<li>
           <div class="grow"><div>${esc(r.place || 'Ohne Ort')}</div>
             <div class="sub">${hhmm(r.t)} · ${esc(r.pay)} · ${esc(r.src)}${r.wait != null ? ' · gewartet ' + r.wait + ' Min' : ''}</div></div>
           <div class="amt">${eur(r.amount)}${r.tip ? `<div class="sub">+ ${eur(r.tip)}</div>` : ''}</div>
           <button class="x" data-act="rideDel" data-id="${r.id}" aria-label="Fahrt löschen">✕</button>
         </li>`).join('')}</ul>` : '<p class="muted">Noch keine Fahrt eingetragen.</p>'}
-    </section>
+    </section>`);
+
+  return `${S.trip ? actionBlock : jetztCard(now)}
+    ${idleCard}
+    ${tickerCard(now)}
+    ${S.trip ? '' : actionBlock}
+    <div class="kpis">
+      <div class="kpi big">
+        <div class="label">Umsatz diese Schicht</div>
+        <div class="value">${eur(rev)}</div>
+        ${goal > 0 ? `<div class="bar ${rev >= goal ? 'done' : ''}"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <div class="muted small">${esc(goalLine)}</div>` : ''}
+        <div class="kpi-facts">${esc(facts)}</div>
+      </div>
+    </div>
+    ${planFold}
+    ${ridesFold}
     <button class="btn danger" data-act="shiftEnd">Schicht beenden</button>`;
 }
 
@@ -1353,7 +1453,7 @@ function bahnItems(now = Date.now()) {
 // Beides holen und danach die Ansicht auffrischen (ohne ein offenes Formular zu stören)
 function refreshRadar(force) {
   // Verkehrsdaten nur holen, wenn du sie gerade ansiehst
-  const wantStau = tab === 'radar' || (stauOn && tab === 'plaetze');
+  const wantStau = tab === 'radar' || tab === 'heute' || (stauOn && tab === 'plaetze');
   Promise.all([loadRadar(force), loadRain(), loadBahn(), wantStau ? loadStau(force).catch(() => {}) : null]).then(() => {
     if (tab === 'plaetze' && placesMode === 'karte' && !sheetOpen()) updateStau();
     if (['heute', 'coach', 'radar'].includes(tab) && !sheetOpen()) render();
@@ -2047,11 +2147,6 @@ function speak(text, force) {
   } catch (e) { return false; }
 }
 
-function voiceBtn() {
-  if (!canSpeak()) return '';
-  const on = !!S.settings.voice;
-  return `<button type="button" class="voicebtn${on ? ' on' : ''}" data-act="voiceToggle" aria-pressed="${on}">${on ? '🔊 Sprachansage ist an' : '🔈 Sprachansage einschalten'}</button>`;
-}
 
 function jetztSpeech(now) {
   const j = jetztPick(now);
@@ -2247,17 +2342,34 @@ function viewRadar() {
     ['🎤 Termine (Arena, Messe, Fußball, Konzerte)', d && d.stand ? `Stand ${dm(new Date(d.stand).getTime())} ${hhmm(new Date(d.stand).getTime())}` : 'werden geladen …']
   ];
 
-  return `${groups.map(([title, list]) => `<section class="card radar ${title.startsWith('🔥') && list.some(x => x.prio >= 3) ? 'hot' : ''}">
+  // Kurz gesagt, was im zugeklappten Stauradar steht
+  let stauHint = 'Antippen zum Laden';
+  if (stau.at) {
+    const u = stauSummary(now);
+    if (stau.tt) {
+      const n = u.ttJam.length, worst = n ? u.ttJam[0].delay : 0;
+      stauHint = n ? `${n} ${n === 1 ? 'Stau' : 'Staus'} in Köln · längster +${worst} Min` : 'Kein Stau in Köln';
+    } else stauHint = `${u.jam.length} Stau · ${u.slow.length} zäh (Messstellen der Stadt)`;
+  }
+  const card = ([title, list], empty) => `<section class="card radar ${title.startsWith('🔥') && list.some(x => x.prio >= 3) ? 'hot' : ''}">
       <h2>${title}</h2>
-      ${list.length ? `<ul class="list">${list.map(x => radarRow(x, now)).join('')}</ul>`
-        : `<p class="muted">${title.startsWith('🔥') ? 'Gerade nichts Besonderes – normaler Betrieb. Schau auf die Karte für die besten Stände.' : 'Nichts angekündigt.'}</p>`}
-    </section>`).map((h, i) => i === 1 ? uberRadarCard(now) + radarTimeline(now) + stauCard(now, 'radar') + h : h).join('')}
-    <section class="card">
-      <h2>Datenstand</h2>
+      ${list.length ? `<ul class="list">${list.map(x => radarRow(x, now)).join('')}</ul>` : `<p class="muted">${empty}</p>`}
+    </section>`;
+  const [jetzt, heute, bald] = groups;
+  const bad = status.filter(x => x[1] === 'nicht erreichbar').length;
+
+  // Oben nur, was jetzt zählt. Alles andere ist zugeklappt.
+  return `${card(jetzt, 'Gerade nichts Besonderes – normaler Betrieb. Schau auf die Karte für die besten Stände.')}
+    ${heute[1].length ? card(heute, '') : ''}
+    ${uberRadarCard(now)}
+    ${fold('stau', '🚦 Stauradar', stauHint, stauCard(now, 'radar'))}
+    ${fold('tl', `🕐 Zeitleiste: ${nightLabel(now)}`, 'Wann kommen wo viele Leute raus?', radarTimeline(now))}
+    ${fold('bald', '🌙 Morgen und demnächst', bald[1].length ? `${bald[1].length} ${bald[1].length === 1 ? 'Termin' : 'Termine'}` : 'Nichts angekündigt', card(bald, 'Nichts angekündigt.'))}
+    ${fold('stand', 'ℹ️ Datenstand', bad ? `${bad} ${bad === 1 ? 'Quelle' : 'Quellen'} nicht erreichbar` : 'Alle Daten sind aktuell', `<section class="card">
       <table class="t">${status.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
       <p class="muted small" style="margin-top:8px">Die App prüft alle paar Minuten neu, solange sie offen ist. Alle Veranstaltungen der nächsten Tage stehen im Reiter „Woche“.</p>
       <button type="button" class="btn" data-act="radarRefresh" style="margin-top:10px">↻ Jetzt aktualisieren</button>
-    </section>`;
+    </section>`)}`;
 }
 
 // Für den KI-Berater: alles, was heute und morgen ansteht
@@ -3188,7 +3300,7 @@ function viewWeek() {
 
 const VIEWS = {
   heute: { title: 'Heute', render: viewToday },
-  radar: { title: 'Jetzt wichtig', render: viewRadar },
+  radar: { title: 'Radar', render: viewRadar },
   woche: { title: 'Woche', render: viewWeek },
   coach: { title: 'Coach', render: viewCoach },
   plaetze: { title: 'Karte', render: viewPlaces },
@@ -3259,6 +3371,7 @@ function render() {
   $('#title').textContent = v.title;
   $('#view').innerHTML = v.render();
   layoutView();
+  voiceTop();
   document.body.classList.toggle('mapmode', tab === 'plaetze' && placesMode === 'karte');
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   tickClock();
@@ -3408,6 +3521,7 @@ const ACTIONS = {
       toast(ok ? 'Sprachansage an – Handy laut stellen und App offen lassen' : 'Dieses Gerät kann nicht vorlesen');
     } else { if (canSpeak()) speechSynthesis.cancel(); toast('Sprachansage aus'); }
     keepAwake();
+    voiceTop();
     if (!sheetOpen()) render();
   },
   uberGo(el) { uberPending = { route: el.dataset.route, t: Date.now() }; },
@@ -3509,7 +3623,7 @@ document.addEventListener('click', e => {
   if (tabBtn) {
     tab = tabBtn.dataset.tab; render(); window.scrollTo(0, 0);
     if (tab === 'rechner') locateHere(false);
-    if (tab === 'radar') refreshRadar(false);
+    if (tab === 'radar' || tab === 'heute') refreshRadar(false);
     if (tab === 'woche') Promise.all([loadRadar(false), loadWeekWeather()]).then(() => { if (tab === 'woche' && !sheetOpen()) render(); });
     return;
   }

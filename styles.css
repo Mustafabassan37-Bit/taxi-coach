@@ -475,3 +475,46 @@ a.btn { text-decoration: none; }
   @supports (height: 100dvh) { .cols.side .map { height: calc(100dvh - 170px - env(safe-area-inset-top)); } }
   body.mapmode #view { padding-bottom: 16px; }
 }
+
+/* Ordnung: Aufklapper für Nebensachen */
+.fold { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 14px; }
+.fold > summary { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; list-style: none; min-height: 56px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.fold > summary .sub { color: var(--muted); font-size: 14px; }
+.fold-x { color: var(--accent); font-size: 26px; line-height: 1; transition: transform .15s; }
+.fold[open] > summary .fold-x { transform: rotate(90deg); }
+.fold[open] > summary { border-bottom: 1px solid var(--line); }
+.fold > .card { border: 0; background: none; margin: 0; border-radius: 0; box-shadow: none; }
+.fold > .card > h2:first-child { display: none; }
+
+/* Umsatz-Kachel: Nebenzahlen in einer Zeile */
+.kpi-facts { margin-top: 8px; color: var(--muted); font-size: 15px; }
+
+/* Sprachansage oben in der Kopfzeile */
+#top { align-items: center; }
+#top h1 { margin-right: auto; }
+.voicetop { margin-right: 10px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card2);
+  color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.voicetop.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+
+/* Live-Ticker auf „Heute“ */
+.ticker h2 { display: flex; align-items: center; gap: 8px; }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); flex: none; animation: livepulse 1.6s ease-in-out infinite; }
+@keyframes livepulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+.tk-list li.tk { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
+.tk-t { flex: none; width: 46px; padding-top: 2px; color: var(--muted); font-size: 13px; font-weight: 700; text-align: right; }
+.tk .ico { flex: none; width: 26px; text-align: center; font-size: 20px; }
+.tk .grow { min-width: 0; flex: 1; }
+.tk b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; }
+.tk .sub { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk.hot .tk-t { color: var(--bad); }
+.tk.hot b { color: #ff8a80; }
+.tk-list li.tk:has(.tk-btn) { padding: 0; }
+.tk-btn { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tk-btn .more { color: var(--accent); font-size: 22px; line-height: 1; align-self: center; }
+
+/* „Schicht starten“ als schmale Zeile */
+.shiftline { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.shiftline .btn { flex: none; }
