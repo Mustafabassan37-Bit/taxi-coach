@@ -15,6 +15,7 @@ const DEFAULTS = {
   rides: [],    // { id, shiftId, t, amount, tip, pay, place, src }
   costs: [],    // { id, t, amount, kind }
   waits: [],    // { id, t, place, min } – am Halteplatz gewartet und ohne Fahrgast weggefahren
+  uber: [],     // { id, t, route, price } – selbst nachgesehene und notierte Uber-Preise
   stand: null,  // { name, since } – hier stehe ich gerade
   trip: null,   // { place, wait, start } – laufende Fahrt ab einem Halteplatz
   check: { day: '', done: {} },
@@ -41,7 +42,7 @@ function merge(d) {
   if (Array.isArray(ds.places) && ds.places.join('|') === OLD_PLACES.join('|')) s.settings.places = DEFAULTS.settings.places.slice();
   // Tarif und Umsatzanteil sind nicht mehr einstellbar (der Rechner nutzt immer den Kölner Tarif)
   ['tariff', 'tariffMode', 'tariffIsExample', 'share'].forEach(k => delete s.settings[k]);
-  ['shifts', 'rides', 'costs', 'waits'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  ['shifts', 'rides', 'costs', 'waits', 'uber'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
   if (!s.check || typeof s.check !== 'object') s.check = { day: '', done: {} };
   s.last = Object.assign({}, DEFAULTS.last, d.last || {});
   return s;
@@ -624,6 +625,7 @@ function viewCoach() {
     ${potentialCard(now)}
     ${dayTipsCard(now)}
     ${sourceCard()}
+    ${uberCoachCard(now)}
     ${bestCard}
     <section class="card">
       <h2>Deine starken Zeiten</h2>
@@ -2277,6 +2279,101 @@ async function locateHere(force) {
   updateHere();
 }
 
+/* ---------- Uber-Preis-Check ---------- */
+
+// Die App liest nichts bei Uber aus. Der Knopf öffnet nur die Uber-App mit einer festen Strecke
+// (offizieller Link von Uber); den Preis siehst du dort selbst und trägst ihn hier ein.
+// km = schnellste Strecke laut Routenplaner (OSRM), fest hinterlegt.
+const UBER_ROUTES = [
+  { id: 'hbf-cgn', von: 'Hauptbahnhof', nach: 'Flughafen', km: 16.8 },
+  { id: 'arena-rud', von: 'Lanxess Arena', nach: 'Rudolfplatz', km: 3.6 },
+  { id: 'rud-hbf', von: 'Rudolfplatz', nach: 'Hauptbahnhof', km: 1.7 }
+];
+let uberSel = UBER_ROUTES[0].id;
+const uberRoute = id => UBER_ROUTES.find(r => r.id === id) || UBER_ROUTES[0];
+const median = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length ? (v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2) : 0; };
+
+function uberLink(r) {
+  const a = hpByName(r.von), b = hpByName(r.nach);
+  if (!a || !b) return '';
+  const p = (k, pos, name) => `${k}%5Blatitude%5D=${pos[0]}&amp;${k}%5Blongitude%5D=${pos[1]}&amp;${k}%5Bnickname%5D=${encodeURIComponent(name)}`;
+  return `https://m.uber.com/ul/?action=setPickup&amp;${p('pickup', a.pos, r.von)}&amp;${p('dropoff', b.pos, r.nach)}`;
+}
+
+// Einschätzung: Was verlangt Uber auf dieser Strecke sonst? (Mittelwert deiner anderen Einträge, ab 3 Stück)
+function uberJudge(e) {
+  const others = S.uber.filter(x => x.route === e.route && x.id !== e.id).map(x => x.price);
+  const base = others.length >= 3 ? median(others) : 0;
+  const rel = base ? e.price / base : 0;
+  return { taxi: farePrice(uberRoute(e.route).km, 0, false), base, rel, n: others.length,
+    lvl: !base ? 'neu' : rel >= 1.25 ? 'hoch' : rel <= 0.9 ? 'ruhig' : 'normal' };
+}
+
+function uberBoxHtml() {
+  const r = uberRoute(uberSel);
+  const link = uberLink(r);
+  const taxi = farePrice(r.km, 0, false);
+  const list = S.uber.filter(x => x.route === r.id).sort((a, b) => b.t - a.t);
+  const now = Date.now();
+  let verdict = '';
+  if (list[0]) {
+    const e = list[0], j = uberJudge(e);
+    const txt = {
+      hoch: `🔥 <b>Uber ist ${Math.round((j.rel - 1) * 100)} % teurer als sonst</b> (üblich: ${eur(j.base)}). Viel Nachfrage – jetzt lohnen sich Innenstadt und Bahnhöfe.`,
+      normal: `Uber-Preis wie üblich (sonst ${eur(j.base)}). Normale Nachfrage.`,
+      ruhig: `Uber ist billiger als sonst (üblich: ${eur(j.base)}). Eher ruhig.`,
+      neu: `Noch ${3 - j.n} ${3 - j.n === 1 ? 'Eintrag' : 'Einträge'} auf dieser Strecke, dann erkennt die App, ob Uber teurer ist als sonst.`
+    }[j.lvl];
+    const vsTaxi = e.price >= taxi ? `Uber ist damit teurer als das Taxi (ca. ${eur(taxi)}).`
+      : `Das Taxi kostet ca. ${eur(taxi)} – Uber ist ${Math.round((1 - e.price / taxi) * 100)} % billiger.`;
+    verdict = `<div class="peak uber-${j.lvl}">
+      <div><b>${sameDay(e.t, now) ? '' : dm(e.t) + ' '}${hhmm(e.t)} Uhr: Uber ${eur(e.price)}</b>${now - e.t > 30 * 60000 ? ' <span class="muted small">(älter als 30 Min)</span>' : ''}</div>
+      <div>${txt}</div><div class="muted small">${vsTaxi}</div></div>`;
+  }
+  return `<div class="chips">${UBER_ROUTES.map(x => `<label class="chip"><input type="radio" name="uberRoute" value="${x.id}" ${x.id === r.id ? 'checked' : ''}><span>${esc(x.von)} → ${esc(x.nach)}</span></label>`).join('')}</div>
+    <p>Taxi nach Tarif: <b>ca. ${eur(taxi)}</b> <span class="muted small">(${String(r.km).replace('.', ',')} km, ohne Wartezeit)</span></p>
+    ${link ? `<a class="btn" href="${link}" target="_blank" rel="noopener">Uber öffnen und Preis ansehen ↗</a>` : ''}
+    <form data-form="uber" autocomplete="off" style="margin-top:12px">
+      <label class="f"><span>Uber-Preis in Euro (der günstigste, meist „UberX“)</span>
+        <input name="price" type="text" inputmode="decimal" placeholder="0,00" required></label>
+      <button type="submit" class="btn primary">Preis speichern</button>
+    </form>
+    ${verdict}
+    ${list.length ? `<details class="tips-more"><summary>Deine Einträge auf dieser Strecke (${list.length})</summary><ul class="list">${list.slice(0, 12).map(e => `<li>
+        <div class="grow">${DAYS[dow(e.t)]} ${dm(e.t)} ${hhmm(e.t)} Uhr</div><div class="amt">${eur(e.price)}</div>
+        <button class="x" data-act="uberDel" data-id="${e.id}" aria-label="Eintrag löschen">✕</button></li>`).join('')}</ul></details>` : ''}`;
+}
+
+function uberCard() {
+  return `<section class="card">
+      <h2>🚕 Uber-Preis-Check</h2>
+      <p class="muted small">Zieht Uber die Preise hoch, ist viel los – dann kommen mehr Leute zum Taxi. So geht es: Strecke wählen, Uber öffnen, Preis ablesen, hier eintragen. Bitte nur im Stand.</p>
+      <div id="uberBox">${uberBoxHtml()}</div>
+      <p class="muted small" style="margin-top:10px">Die App liest nichts bei Uber aus – du schaust selbst nach. Deine Einträge bleiben auf diesem Gerät.</p>
+    </section>`;
+}
+function updateUber() { const el = $('#uberBox'); if (el) el.innerHTML = uberBoxHtml(); }
+
+// Coach: Wann ist Uber teurer als sonst? (erst ab 6 vergleichbaren Einträgen)
+function uberCoachCard(now) {
+  const rows = S.uber.map(e => ({ e, j: uberJudge(e) })).filter(x => x.j.base);
+  if (rows.length < 6) return '';
+  const cell = (wk, f) => {
+    const g = rows.filter(x => isWeekendT(x.e.t) === wk && inWin(x.e.t, f));
+    if (!g.length) return '<td><span class="muted">–</span></td>';
+    const pct = Math.round((g.reduce((a, x) => a + x.j.rel, 0) / g.length - 1) * 100);
+    const cur = isWeekendT(now) === wk && inWin(now, f);
+    return `<td class="${cur ? 'cur' : ''}"><b class="${pct >= 25 ? 'bad' : ''}">${pct > 0 ? '+' : ''}${pct} %</b> <span class="muted small">(${g.length})</span></td>`;
+  };
+  return `<section class="card">
+    <h2>🚕 Wann ist Uber teuer?</h2>
+    <p class="muted small">Aus deinen eigenen Uber-Preis-Checks: Abweichung vom üblichen Preis. Hohe Werte = viel Nachfrage.</p>
+    <table class="t plan"><tr><th></th><th>Werktag</th><th>Wochenende</th></tr>
+      ${PLAN_FENSTER.map(f => `<tr><td>${f[0]}<br><span class="muted small">${f[1]}–${f[2]} Uhr</span></td>${cell(false, f)}${cell(true, f)}</tr>`).join('')}
+    </table>
+  </section>`;
+}
+
 function viewCalc() {
   const t = tariff();
   return `<section class="card">
@@ -2292,6 +2389,7 @@ function viewCalc() {
       <div id="routeOut" style="margin-top:12px">${routeResultHtml()}</div>
       <p class="muted small">Schätzung nach Kölner Tarif auf der schnellsten Strecke, ohne Verkehr. Es gilt der Taxameter. Dein Standort, Start und Ziel werden zur Berechnung an Kartendienste (OpenStreetMap) geschickt – nicht gespeichert.</p>
     </section>
+    ${uberCard()}
     <section class="card">
       <h2>Nach Kilometern</h2>
       <label class="f"><span>Strecke in Kilometern</span><input id="calcKm" type="text" inputmode="decimal" placeholder="z. B. 12,5"></label>
@@ -2733,6 +2831,10 @@ const ACTIONS = {
     mapState.map.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 15, animate: false });
     line.openPopup();
   },
+  uberDel(el) {
+    S.uber = S.uber.filter(x => x.id !== el.dataset.id);
+    save(); updateUber();
+  },
   radarRefresh() {
     radar.bahnAt = 0; radar.rainAt = 0; radar.loadedAt = 0;
     toast('Wird aktualisiert …');
@@ -2770,6 +2872,15 @@ const ACTIONS = {
 
 const FORMS = {
   route(f) { calcRoute(f); },
+  uber(f) {
+    const price = num(f.price.value);
+    if (price <= 0) { f.price.focus(); return toast('Bitte den Uber-Preis eintragen'); }
+    const e = { id: uid(), t: Date.now(), route: uberSel, price };
+    S.uber.push(e);
+    save(); updateUber();
+    const j = uberJudge(e);
+    toast(j.lvl === 'hoch' ? 'Uber ist gerade teuer – viel Nachfrage!' : 'Uber-Preis gespeichert');
+  },
   ride(f) {
     const sh = activeShift();
     if (!sh) { closeSheet(); return toast('Bitte zuerst eine Schicht starten'); }
@@ -2838,6 +2949,7 @@ document.addEventListener('change', e => {
     save(); render(); return;
   }
   if (t.name === 'hpChan') { hpChan = Number(t.value); updateHp(); return; }
+  if (t.name === 'uberRoute') { uberSel = t.value; updateUber(); return; }
   if (t.name === 'placesMode') { placesMode = t.value; render(); window.scrollTo(0, 0); return; }
   if (t.name === 'weekDays') { week.days = Number(t.value); render(); return; }
   if (t.name === 'weekShowM') { week.showM = t.checked; render(); return; }
