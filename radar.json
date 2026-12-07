@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-06T12:29:01.366Z",
+ "stand": "2026-12-07T14:05:13.499Z",
  "quellen": [
   "https://www.lanxess-arena.de/events-tickets/eventkalender",
   "https://www.koelnmesse.de/aktuelle-termine/alle-messen/",
@@ -7,214 +7,6 @@
   "https://www.koeln.de/veranstaltungen/"
  ],
  "veranstaltungen": [
-  {
-   "ort": "Galopprennbahn Weidenpesch",
-   "stand": "Scharnhorst",
-   "titel": "Flohmarkt an der Galopprennbahn",
-   "zusatz": "",
-   "beginn": "2026-12-05T08:00",
-   "dauer": 360,
-   "groesse": "M",
-   "art": "Markt",
-   "abgesagt": false,
-   "lat": 50.98137,
-   "lon": 6.95628
-  },
-  {
-   "ort": "Theater am Tanzbrunnen",
-   "stand": "Tanzbrunnen",
-   "titel": "Kölsche Weihnacht 2026",
-   "zusatz": "",
-   "beginn": "2026-12-05T14:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.94589,
-   "lon": 6.97042
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-05T15:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-05T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
-   "ort": "Schauspiel Köln im Depot",
-   "stand": "Schanzenstr.",
-   "titel": "We need you",
-   "zusatz": "",
-   "beginn": "2026-12-05T16:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
-  {
-   "ort": "Oper Köln",
-   "stand": "Tanzbrunnen",
-   "titel": "Sing Halleluja!",
-   "zusatz": "",
-   "beginn": "2026-12-05T18:00",
-   "dauer": 180,
-   "groesse": "M",
-   "art": "Oper",
-   "abgesagt": false,
-   "lat": 50.94607,
-   "lon": 6.97351
-  },
-  {
-   "ort": "Live Music Hall",
-   "stand": "Helios",
-   "titel": "Ein Rosenkavalier – Indie Schlager Herzen",
-   "zusatz": "",
-   "beginn": "2026-12-05T18:45",
-   "dauer": 165,
-   "groesse": "M",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.94932,
-   "lon": 6.90948
-  },
-  {
-   "ort": "Palladium Köln",
-   "stand": "Schanzenstr.",
-   "titel": "Thrown",
-   "zusatz": "",
-   "beginn": "2026-12-05T19:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.96898,
-   "lon": 7.01682
-  },
-  {
-   "ort": "Essigfabrik",
-   "stand": "Drehbrücke",
-   "titel": "Terror",
-   "zusatz": "",
-   "beginn": "2026-12-05T19:00",
-   "dauer": 165,
-   "groesse": "M",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.92471,
-   "lon": 6.97808
-  },
-  {
-   "ort": "Gloria",
-   "stand": "Neumarkt",
-   "titel": "Guildo Horn & Die Orthopädischen Strümpfe – Weihnachten mit Guildo",
-   "zusatz": "",
-   "beginn": "2026-12-05T19:00",
-   "dauer": 165,
-   "groesse": "M",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.93753,
-   "lon": 6.9449
-  },
-  {
-   "ort": "Kölner Philharmonie",
-   "stand": "Philharmonie",
-   "titel": "WDR Sinfonieorchester & WDR Rundfunkchor | Halleluja – Händels Messias",
-   "zusatz": "",
-   "beginn": "2026-12-05T19:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.94062,
-   "lon": 6.96082
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-05T19:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
-   "ort": "Schauspiel Köln",
-   "stand": "Schanzenstr.",
-   "titel": "Kaspar",
-   "zusatz": "",
-   "beginn": "2026-12-05T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
-  {
-   "ort": "Carlswerk Victoria",
-   "stand": "Schanzenstr.",
-   "titel": "Chuck Ragan, Frank Turner, Tim Barry & Ben Nichols – The Revival Tour",
-   "zusatz": "",
-   "beginn": "2026-12-05T20:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.96494,
-   "lon": 7.01254
-  },
-  {
-   "ort": "Theater am Tanzbrunnen",
-   "stand": "Tanzbrunnen",
-   "titel": "Kölsche Weihnacht 2026",
-   "zusatz": "",
-   "beginn": "2026-12-05T20:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.94589,
-   "lon": 6.97042
-  },
-  {
-   "ort": "Schauspiel Köln",
-   "stand": "Schanzenstr.",
-   "titel": "Endspiel",
-   "zusatz": "",
-   "beginn": "2026-12-05T20:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
   {
    "ort": "Flora",
    "stand": "Zoo Bedarfs",
@@ -266,19 +58,6 @@
    "abgesagt": false,
    "lat": 50.94062,
    "lon": 6.96082
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-06T13:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "Theater am Tanzbrunnen",
@@ -333,19 +112,6 @@
    "lon": 7.01339
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-06T17:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "Oper Köln",
    "stand": "Tanzbrunnen",
    "titel": "Kain und Abel",
@@ -383,19 +149,6 @@
    "abgesagt": false,
    "lat": 50.96644,
    "lon": 7.01339
-  },
-  {
-   "ort": "LANXESS arena",
-   "stand": "Lanxess Arena",
-   "titel": "Laura Larsson",
-   "zusatz": "",
-   "beginn": "2026-12-06T19:00",
-   "dauer": 165,
-   "groesse": "XL",
-   "art": "Konzert/Show",
-   "abgesagt": false,
-   "lat": 50.9385,
-   "lon": 6.98288
   },
   {
    "ort": "Palladium Köln",
@@ -448,19 +201,6 @@
    "abgesagt": false,
    "lat": 50.93636,
    "lon": 6.9368
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-07T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "Schauspiel Köln",
@@ -539,19 +279,6 @@
    "abgesagt": false,
    "lat": 50.93636,
    "lon": 6.9368
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-08T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "Schauspiel Köln im Depot",
@@ -710,19 +437,6 @@
    "lon": 7.0156
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-09T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "Kölner Philharmonie",
    "stand": "Philharmonie",
    "titel": "Julien Chauvin & Le Concert de la Loge",
@@ -786,19 +500,6 @@
    "abgesagt": false,
    "lat": 50.96644,
    "lon": 7.01339
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-09T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "Carlswerk Victoria",
@@ -866,19 +567,6 @@
    "lon": 7.0156
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-10T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "Oper Köln",
    "stand": "Tanzbrunnen",
    "titel": "Hoffmanns Erzählungen",
@@ -903,19 +591,6 @@
    "abgesagt": false,
    "lat": 50.96644,
    "lon": 7.01339
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-10T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "LANXESS arena",
@@ -1009,19 +684,6 @@
    "lon": 7.0156
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-11T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "Sportpark Höhenberg",
    "stand": "Höhenberg",
    "titel": "Viktoria Köln – Fortuna Düsseldorf",
@@ -1072,19 +734,6 @@
    "abgesagt": false,
    "lat": 50.96644,
    "lon": 7.01339
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-11T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "Theater am Tanzbrunnen",
@@ -1165,19 +814,6 @@
    "lon": 6.95628
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-12T15:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "RheinEnergieStadion",
    "stand": "Müngersdorf",
    "titel": "1. FC Köln – RB Leipzig",
@@ -1241,19 +877,6 @@
    "abgesagt": false,
    "lat": 50.94607,
    "lon": 6.97351
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-12T19:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "Schauspiel Köln",
@@ -1438,19 +1061,6 @@
    "lon": 6.96082
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-13T13:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "Kölner Philharmonie",
    "stand": "Philharmonie",
    "titel": "Das Geheimnis der Weihnachtswichtel",
@@ -1501,19 +1111,6 @@
    "abgesagt": false,
    "lat": 50.96644,
    "lon": 7.01339
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-13T17:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "E-Werk Köln",
@@ -1633,19 +1230,6 @@
    "lon": 6.9368
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-14T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "Volksbühne Am Rudolfplatz",
    "stand": "Rudolfplatz",
    "titel": "Weihnachtszigg 2026 – Das Adventsprogramm der Volksbühne",
@@ -1722,19 +1306,6 @@
    "abgesagt": false,
    "lat": 50.96644,
    "lon": 7.01339
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-15T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "LANXESS arena",
@@ -1854,19 +1425,6 @@
    "lon": 7.0156
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-16T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "LANXESS arena",
    "stand": "Lanxess Arena",
    "titel": "Bonez MC & RAF Camora",
@@ -1945,19 +1503,6 @@
    "lon": 7.01339
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-16T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "Live Music Hall",
    "stand": "Helios",
    "titel": "Goldroger – Live aus der Leere 2026",
@@ -2023,19 +1568,6 @@
    "lon": 7.0156
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-17T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "LANXESS arena",
    "stand": "Lanxess Arena",
    "titel": "Unheilig & Special Guests",
@@ -2060,19 +1592,6 @@
    "abgesagt": false,
    "lat": 50.96962,
    "lon": 7.0166
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-17T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "Palladium Köln",
@@ -2117,19 +1636,6 @@
    "ort": "Palastzelt Schanzenviertel",
    "stand": "Schanzenstr.",
    "titel": "Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-18T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
    "zusatz": "",
    "beginn": "2026-12-18T15:30",
    "dauer": 150,
@@ -2218,19 +1724,6 @@
    "lon": 6.97351
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-18T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "Die Kantine",
    "stand": "Kantine",
    "titel": "Steve n Seagulls – The Dark Side of the Moo Part II",
@@ -2311,19 +1804,6 @@
   {
    "ort": "Palastzelt Schanzenviertel",
    "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-19T14:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
    "titel": "Weihnachtscircus",
    "zusatz": "",
    "beginn": "2026-12-19T15:30",
@@ -2346,19 +1826,6 @@
    "abgesagt": false,
    "lat": 50.96962,
    "lon": 7.0166
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-19T18:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "LANXESS arena",
@@ -2569,19 +2036,6 @@
    "lon": 6.9368
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-20T11:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "LANXESS arena",
    "stand": "Lanxess Arena",
    "titel": "Kölner Haie - Adler Mannheim",
@@ -2593,19 +2047,6 @@
    "abgesagt": false,
    "lat": 50.9385,
    "lon": 6.98288
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-20T14:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
   },
   {
    "ort": "Palastzelt Schanzenviertel",
@@ -2699,19 +2140,6 @@
    "lon": 7.01339
   },
   {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "11. Kölner Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-20T18:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
    "ort": "Die Kantine",
    "stand": "Kantine",
    "titel": "The Queen Kings",
@@ -2730,6 +2158,45 @@
    "titel": "Fabian Müller",
    "zusatz": "",
    "beginn": "2026-12-20T20:00",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.94062,
+   "lon": 6.96082
+  },
+  {
+   "ort": "Schauspiel Köln",
+   "stand": "Schanzenstr.",
+   "titel": "Pinocchio",
+   "zusatz": "",
+   "beginn": "2026-12-21T10:30",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.96644,
+   "lon": 7.01339
+  },
+  {
+   "ort": "Volksbühne Am Rudolfplatz",
+   "stand": "Rudolfplatz",
+   "titel": "Hannes Schöner & Freunde – ‚Schöner Bescherung‘ – Weihnachtskonzert",
+   "zusatz": "",
+   "beginn": "2026-12-21T19:00",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.93636,
+   "lon": 6.9368
+  },
+  {
+   "ort": "Kölner Philharmonie",
+   "stand": "Philharmonie",
+   "titel": "Patrice presents »Rocksteady Christmas«",
+   "zusatz": "",
+   "beginn": "2026-12-21T20:00",
    "dauer": 165,
    "groesse": "L",
    "art": "Konzert",
@@ -3230,6 +2697,19 @@
    "abgesagt": false,
    "lat": 50.9385,
    "lon": 6.98288
+  },
+  {
+   "ort": "LANXESS arena",
+   "stand": "Lanxess Arena",
+   "titel": "Lachende Kölnarena 2027",
+   "zusatz": "",
+   "beginn": "2027-02-04T16:00",
+   "dauer": 210,
+   "groesse": "XL",
+   "art": "Konzert/Show",
+   "abgesagt": false,
+   "lat": 50.9385,
+   "lon": 6.98288
   }
  ],
  "messen": [
@@ -3243,15 +2723,7 @@
   },
   {
    "ort": "Koelnmesse",
-   "titel": "imm cologne",
-   "von": "2027-01-19",
-   "bis": "2027-01-22",
-   "lat": 50.94827,
-   "lon": 6.98394
-  },
-  {
-   "ort": "Koelnmesse",
-   "titel": "spoga horse",
+   "titel": "spoga dog powered by ZZF 2027",
    "von": "2027-01-30",
    "bis": "2027-02-01",
    "lat": 50.94827,
@@ -3259,7 +2731,7 @@
   },
   {
    "ort": "Koelnmesse",
-   "titel": "spoga dog powered by ZZF 2027",
+   "titel": "spoga horse",
    "von": "2027-01-30",
    "bis": "2027-02-01",
    "lat": 50.94827,
