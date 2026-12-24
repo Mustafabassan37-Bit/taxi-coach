@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-23T10:44:49.272Z",
+ "stand": "2026-12-24T10:51:12.501Z",
  "quellen": [
   "https://www.lanxess-arena.de/events-tickets/eventkalender",
   "https://www.koelnmesse.de/aktuelle-termine/alle-messen/",
@@ -7,84 +7,6 @@
   "https://www.koeln.de/veranstaltungen/"
  ],
  "veranstaltungen": [
-  {
-   "ort": "Schauspiel Köln",
-   "stand": "Schanzenstr.",
-   "titel": "Pinocchio",
-   "zusatz": "",
-   "beginn": "2026-12-22T10:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
-  {
-   "ort": "Volksbühne Am Rudolfplatz",
-   "stand": "Rudolfplatz",
-   "titel": "The Divine Teasers – Drag Revue | Christmas Edition",
-   "zusatz": "",
-   "beginn": "2026-12-22T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.93636,
-   "lon": 6.9368
-  },
-  {
-   "ort": "Theater am Tanzbrunnen",
-   "stand": "Tanzbrunnen",
-   "titel": "Florian Schroeder – Schluss jetzt! – Der satirische Jahresrückblick",
-   "zusatz": "",
-   "beginn": "2026-12-22T20:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.94589,
-   "lon": 6.97042
-  },
-  {
-   "ort": "Gloria",
-   "stand": "Neumarkt",
-   "titel": "Erdmöbel – Weihnachtstour 2026",
-   "zusatz": "",
-   "beginn": "2026-12-22T20:00",
-   "dauer": 165,
-   "groesse": "M",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.93753,
-   "lon": 6.9449
-  },
-  {
-   "ort": "Kölner Philharmonie",
-   "stand": "Philharmonie",
-   "titel": "WDR Funkhausorchester | Christmas At The Movies",
-   "zusatz": "",
-   "beginn": "2026-12-22T20:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.94062,
-   "lon": 6.96082
-  },
-  {
-   "ort": "Schauspiel Köln",
-   "stand": "Schanzenstr.",
-   "titel": "Endspiel",
-   "zusatz": "",
-   "beginn": "2026-12-22T20:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
   {
    "ort": "Volksbühne Am Rudolfplatz",
    "stand": "Rudolfplatz",
@@ -149,19 +71,6 @@
    "abgesagt": false,
    "lat": 50.94062,
    "lon": 6.96082
-  },
-  {
-   "ort": "LANXESS arena",
-   "stand": "Lanxess Arena",
-   "titel": "Kölner Haie - Augsburger Panther",
-   "zusatz": "",
-   "beginn": "2026-12-23T19:30",
-   "dauer": 150,
-   "groesse": "XL",
-   "art": "Sport",
-   "abgesagt": false,
-   "lat": 50.9385,
-   "lon": 6.98288
   },
   {
    "ort": "Schauspiel Köln",
@@ -1373,6 +1282,58 @@
    "lon": 6.98288
   },
   {
+   "ort": "E-Werk Köln",
+   "stand": "E-Werk",
+   "titel": "Stunksitzung 2027",
+   "zusatz": "",
+   "beginn": "2027-01-07T19:30",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.96962,
+   "lon": 7.0166
+  },
+  {
+   "ort": "Kölner Philharmonie",
+   "stand": "Philharmonie",
+   "titel": "Chicago Symphony Orchestra | Klaus Mäkelä",
+   "zusatz": "",
+   "beginn": "2027-01-07T20:00",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.94062,
+   "lon": 6.96082
+  },
+  {
+   "ort": "Gloria",
+   "stand": "Neumarkt",
+   "titel": "Heavytones – 25 Jahre – Die Tour",
+   "zusatz": "",
+   "beginn": "2027-01-07T20:00",
+   "dauer": 165,
+   "groesse": "M",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.93753,
+   "lon": 6.9449
+  },
+  {
+   "ort": "Schauspiel Köln",
+   "stand": "Schanzenstr.",
+   "titel": "Endspiel",
+   "zusatz": "",
+   "beginn": "2027-01-07T20:00",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.96644,
+   "lon": 7.01339
+  },
+  {
    "ort": "LANXESS arena",
    "stand": "Lanxess Arena",
    "titel": "Lachende Kölnarena 2027",
@@ -1901,6 +1862,19 @@
    "dauer": 165,
    "groesse": "XL",
    "art": "Konzert/Show",
+   "abgesagt": false,
+   "lat": 50.9385,
+   "lon": 6.98288
+  },
+  {
+   "ort": "LANXESS arena",
+   "stand": "Lanxess Arena",
+   "titel": "Kölner Haie - Krefeld Pinguine",
+   "zusatz": "",
+   "beginn": "2027-02-21T14:00",
+   "dauer": 150,
+   "groesse": "XL",
+   "art": "Sport",
    "abgesagt": false,
    "lat": 50.9385,
    "lon": 6.98288
