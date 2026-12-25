@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-24T10:51:12.501Z",
+ "stand": "2026-12-25T10:59:18.891Z",
  "quellen": [
   "https://www.lanxess-arena.de/events-tickets/eventkalender",
   "https://www.koelnmesse.de/aktuelle-termine/alle-messen/",
@@ -7,110 +7,6 @@
   "https://www.koeln.de/veranstaltungen/"
  ],
  "veranstaltungen": [
-  {
-   "ort": "Volksbühne Am Rudolfplatz",
-   "stand": "Rudolfplatz",
-   "titel": "Die Weihnachtsgeschichte erzählt vom Engel und vom Esel",
-   "zusatz": "",
-   "beginn": "2026-12-23T11:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.93636,
-   "lon": 6.9368
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-23T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
-   "ort": "Oper Köln",
-   "stand": "Tanzbrunnen",
-   "titel": "Die Zauberflöte – Familienvorstellung",
-   "zusatz": "",
-   "beginn": "2026-12-23T18:00",
-   "dauer": 180,
-   "groesse": "M",
-   "art": "Oper",
-   "abgesagt": false,
-   "lat": 50.94607,
-   "lon": 6.97351
-  },
-  {
-   "ort": "Volksbühne Am Rudolfplatz",
-   "stand": "Rudolfplatz",
-   "titel": "80 EURO – WALDIs ANTIKE BINGOSHOW",
-   "zusatz": "",
-   "beginn": "2026-12-23T19:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.93636,
-   "lon": 6.9368
-  },
-  {
-   "ort": "Kölner Philharmonie",
-   "stand": "Philharmonie",
-   "titel": "Festliches Weihnachtssingen Kölner Chöre",
-   "zusatz": "",
-   "beginn": "2026-12-23T19:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.94062,
-   "lon": 6.96082
-  },
-  {
-   "ort": "Schauspiel Köln",
-   "stand": "Schanzenstr.",
-   "titel": "Kaspar",
-   "zusatz": "",
-   "beginn": "2026-12-23T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
-  {
-   "ort": "Gloria",
-   "stand": "Neumarkt",
-   "titel": "New York Gospel Stars",
-   "zusatz": "",
-   "beginn": "2026-12-23T20:00",
-   "dauer": 165,
-   "groesse": "M",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.93753,
-   "lon": 6.9449
-  },
-  {
-   "ort": "Schauspiel Köln",
-   "stand": "Schanzenstr.",
-   "titel": "Die Holländerinnen",
-   "zusatz": "",
-   "beginn": "2026-12-23T20:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
   {
    "ort": "Volksbühne Am Rudolfplatz",
    "stand": "Rudolfplatz",
@@ -1347,6 +1243,45 @@
    "lon": 6.98288
   },
   {
+   "ort": "Live Music Hall",
+   "stand": "Helios",
+   "titel": "Live Music Hall – Kickoff 2027",
+   "zusatz": "",
+   "beginn": "2027-01-08T19:00",
+   "dauer": 165,
+   "groesse": "M",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.94932,
+   "lon": 6.90948
+  },
+  {
+   "ort": "E-Werk Köln",
+   "stand": "E-Werk",
+   "titel": "Stunksitzung 2027",
+   "zusatz": "",
+   "beginn": "2027-01-08T19:30",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.96962,
+   "lon": 7.0166
+  },
+  {
+   "ort": "Schauspiel Köln",
+   "stand": "Schanzenstr.",
+   "titel": "Die Holländerinnen",
+   "zusatz": "",
+   "beginn": "2027-01-08T20:00",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.96644,
+   "lon": 7.01339
+  },
+  {
    "ort": "LANXESS arena",
    "stand": "Lanxess Arena",
    "titel": "Lachende PÄNZarena 2027",
@@ -1934,6 +1869,14 @@
    "titel": "gamescom lan",
    "von": "2027-02-19",
    "bis": "2027-02-21",
+   "lat": 50.94827,
+   "lon": 6.98394
+  },
+  {
+   "ort": "Koelnmesse",
+   "titel": "Anuga FoodTec",
+   "von": "2027-02-23",
+   "bis": "2027-02-26",
    "lat": 50.94827,
    "lon": 6.98394
   }
