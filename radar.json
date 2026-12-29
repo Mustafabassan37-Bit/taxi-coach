@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-28T12:16:02.684Z",
+ "stand": "2026-12-29T11:31:30.611Z",
  "quellen": [
   "https://www.lanxess-arena.de/events-tickets/eventkalender",
   "https://www.koelnmesse.de/aktuelle-termine/alle-messen/",
@@ -7,123 +7,6 @@
   "https://www.koeln.de/veranstaltungen/"
  ],
  "veranstaltungen": [
-  {
-   "ort": "Gürzenich",
-   "stand": "Heumarkt",
-   "titel": "Antikmarkt im Gürzenich",
-   "zusatz": "",
-   "beginn": "2026-12-27T11:00",
-   "dauer": 420,
-   "groesse": "M",
-   "art": "Markt",
-   "abgesagt": false,
-   "lat": 50.93662,
-   "lon": 6.95882
-  },
-  {
-   "ort": "Kölner Philharmonie",
-   "stand": "Philharmonie",
-   "titel": "Drei Haselnüsse für Aschenbrödel",
-   "zusatz": "",
-   "beginn": "2026-12-27T15:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.94062,
-   "lon": 6.96082
-  },
-  {
-   "ort": "Oper Köln",
-   "stand": "Tanzbrunnen",
-   "titel": "Die Zauberflöte",
-   "zusatz": "",
-   "beginn": "2026-12-27T15:00",
-   "dauer": 180,
-   "groesse": "M",
-   "art": "Oper",
-   "abgesagt": false,
-   "lat": 50.94607,
-   "lon": 6.97351
-  },
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-27T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
-   "ort": "E-Werk Köln",
-   "stand": "E-Werk",
-   "titel": "Stunksitzung 2026",
-   "zusatz": "",
-   "beginn": "2026-12-27T18:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.96962,
-   "lon": 7.0166
-  },
-  {
-   "ort": "Schauspiel Köln",
-   "stand": "Schanzenstr.",
-   "titel": "Tag und Nacht",
-   "zusatz": "",
-   "beginn": "2026-12-27T18:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
-  {
-   "ort": "Schauspiel Köln",
-   "stand": "Schanzenstr.",
-   "titel": "Lass uns miteinander reden",
-   "zusatz": "",
-   "beginn": "2026-12-27T18:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
-  {
-   "ort": "Kölner Philharmonie",
-   "stand": "Philharmonie",
-   "titel": "Drei Haselnüsse für Aschenbrödel",
-   "zusatz": "",
-   "beginn": "2026-12-27T19:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.94062,
-   "lon": 6.96082
-  },
-  {
-   "ort": "Gloria",
-   "stand": "Neumarkt",
-   "titel": "Fire In The Attic – One More Chance To Dance",
-   "zusatz": "",
-   "beginn": "2026-12-27T20:00",
-   "dauer": 165,
-   "groesse": "M",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.93753,
-   "lon": 6.9449
-  },
   {
    "ort": "E-Werk Köln",
    "stand": "E-Werk",
@@ -175,19 +58,6 @@
    "abgesagt": false,
    "lat": 50.94062,
    "lon": 6.96082
-  },
-  {
-   "ort": "LANXESS arena",
-   "stand": "Lanxess Arena",
-   "titel": "BLOK3",
-   "zusatz": "",
-   "beginn": "2026-12-28T20:30",
-   "dauer": 165,
-   "groesse": "XL",
-   "art": "Konzert/Show",
-   "abgesagt": false,
-   "lat": 50.9385,
-   "lon": 6.98288
   },
   {
    "ort": "Carlswerk Victoria",
@@ -1438,6 +1308,58 @@
    "lon": 6.96082
   },
   {
+   "ort": "Gloria",
+   "stand": "Neumarkt",
+   "titel": "Hendrik Bolz – Aus Ruinen",
+   "zusatz": "",
+   "beginn": "2027-01-12T19:00",
+   "dauer": 165,
+   "groesse": "M",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.93753,
+   "lon": 6.9449
+  },
+  {
+   "ort": "Palladium Köln",
+   "stand": "Schanzenstr.",
+   "titel": "TV-Aufzeichnung – Die besten Comedians Deutschlands",
+   "zusatz": "",
+   "beginn": "2027-01-12T19:30",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.96898,
+   "lon": 7.01682
+  },
+  {
+   "ort": "Volksbühne Am Rudolfplatz",
+   "stand": "Rudolfplatz",
+   "titel": "Ralf Senkel – Der hat gesessen!",
+   "zusatz": "",
+   "beginn": "2027-01-12T19:30",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.93636,
+   "lon": 6.9368
+  },
+  {
+   "ort": "Oper Köln",
+   "stand": "Tanzbrunnen",
+   "titel": "Wat e Thiater",
+   "zusatz": "",
+   "beginn": "2027-01-12T19:30",
+   "dauer": 180,
+   "groesse": "M",
+   "art": "Oper",
+   "abgesagt": false,
+   "lat": 50.94607,
+   "lon": 6.97351
+  },
+  {
    "ort": "LANXESS arena",
    "stand": "Lanxess Arena",
    "titel": "Die Fantastischen Vier",
@@ -1449,6 +1371,19 @@
    "abgesagt": false,
    "lat": 50.9385,
    "lon": 6.98288
+  },
+  {
+   "ort": "Kölner Philharmonie",
+   "stand": "Philharmonie",
+   "titel": "Patricia Kopatchinskaja | Les Siecles | Maxim Emelyanychev – Tschaikowsky!",
+   "zusatz": "",
+   "beginn": "2027-01-12T20:00",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.94062,
+   "lon": 6.96082
   },
   {
    "ort": "RheinEnergieStadion",
