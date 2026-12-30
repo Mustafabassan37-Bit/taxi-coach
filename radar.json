@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-29T11:31:30.611Z",
+ "stand": "2026-12-30T11:10:17.556Z",
  "quellen": [
   "https://www.lanxess-arena.de/events-tickets/eventkalender",
   "https://www.koelnmesse.de/aktuelle-termine/alle-messen/",
@@ -7,58 +7,6 @@
   "https://www.koeln.de/veranstaltungen/"
  ],
  "veranstaltungen": [
-  {
-   "ort": "E-Werk Köln",
-   "stand": "E-Werk",
-   "titel": "Stunksitzung 2026",
-   "zusatz": "",
-   "beginn": "2026-12-28T19:30",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.96962,
-   "lon": 7.0166
-  },
-  {
-   "ort": "Volksbühne Am Rudolfplatz",
-   "stand": "Rudolfplatz",
-   "titel": "ONKel fISCH blickt zurück – Der satirische Jahresrückblick",
-   "zusatz": "",
-   "beginn": "2026-12-28T19:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.93636,
-   "lon": 6.9368
-  },
-  {
-   "ort": "Palladium Köln",
-   "stand": "Schanzenstr.",
-   "titel": "The Magic of Hans Zimmer – The Concert",
-   "zusatz": "",
-   "beginn": "2026-12-28T20:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.96898,
-   "lon": 7.01682
-  },
-  {
-   "ort": "Kölner Philharmonie",
-   "stand": "Philharmonie",
-   "titel": "»Die vier Jahreszeiten« Hans Christian Aavik | Württembergisches Kammero",
-   "zusatz": "",
-   "beginn": "2026-12-28T20:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.94062,
-   "lon": 6.96082
-  },
   {
    "ort": "Carlswerk Victoria",
    "stand": "Schanzenstr.",
@@ -71,19 +19,6 @@
    "abgesagt": false,
    "lat": 50.96494,
    "lon": 7.01254
-  },
-  {
-   "ort": "LANXESS arena",
-   "stand": "Lanxess Arena",
-   "titel": "Kölner Haie - EHC Red Bull München",
-   "zusatz": "",
-   "beginn": "2026-12-29T19:30",
-   "dauer": 150,
-   "groesse": "XL",
-   "art": "Sport",
-   "abgesagt": false,
-   "lat": 50.9385,
-   "lon": 6.98288
   },
   {
    "ort": "E-Werk Köln",
@@ -1399,6 +1334,45 @@
    "lon": 6.87512
   },
   {
+   "ort": "Palladium Köln",
+   "stand": "Schanzenstr.",
+   "titel": "TV-Aufzeichnung – Die besten Comedians Deutschlands",
+   "zusatz": "",
+   "beginn": "2027-01-13T19:30",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.96898,
+   "lon": 7.01682
+  },
+  {
+   "ort": "E-Werk Köln",
+   "stand": "E-Werk",
+   "titel": "Stunksitzung 2027",
+   "zusatz": "",
+   "beginn": "2027-01-13T19:30",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.96962,
+   "lon": 7.0166
+  },
+  {
+   "ort": "Volksbühne Am Rudolfplatz",
+   "stand": "Rudolfplatz",
+   "titel": "André Herrmann – Nochmal Urlaub mit den Eltern",
+   "zusatz": "",
+   "beginn": "2027-01-13T19:30",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.93636,
+   "lon": 6.9368
+  },
+  {
    "ort": "LANXESS arena",
    "stand": "Lanxess Arena",
    "titel": "Nothing But Thieves",
@@ -1410,6 +1384,45 @@
    "abgesagt": false,
    "lat": 50.9385,
    "lon": 6.98288
+  },
+  {
+   "ort": "Gloria",
+   "stand": "Neumarkt",
+   "titel": "NightWash Live – Tour 2027",
+   "zusatz": "",
+   "beginn": "2027-01-13T20:00",
+   "dauer": 165,
+   "groesse": "M",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.93753,
+   "lon": 6.9449
+  },
+  {
+   "ort": "Die Kantine",
+   "stand": "Kantine",
+   "titel": "My Generation-Party 2027 – #01/27",
+   "zusatz": "",
+   "beginn": "2027-01-13T20:00",
+   "dauer": 165,
+   "groesse": "M",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.99833,
+   "lon": 6.93699
+  },
+  {
+   "ort": "Schauspiel Köln",
+   "stand": "Schanzenstr.",
+   "titel": "Lass uns miteinander reden",
+   "zusatz": "",
+   "beginn": "2027-01-13T20:00",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.96644,
+   "lon": 7.01339
   },
   {
    "ort": "LANXESS arena",
@@ -1846,6 +1859,45 @@
    "titel": "Torsten Sträter",
    "zusatz": "",
    "beginn": "2027-02-25T20:00",
+   "dauer": 165,
+   "groesse": "XL",
+   "art": "Konzert/Show",
+   "abgesagt": false,
+   "lat": 50.9385,
+   "lon": 6.98288
+  },
+  {
+   "ort": "Sportpark Höhenberg",
+   "stand": "Höhenberg",
+   "titel": "Viktoria Köln – SV Meppen",
+   "zusatz": "Fußball",
+   "beginn": "2027-02-27T14:00",
+   "dauer": 115,
+   "groesse": "M",
+   "art": "Fußball",
+   "abgesagt": false,
+   "lat": 50.94511,
+   "lon": 7.03047
+  },
+  {
+   "ort": "RheinEnergieStadion",
+   "stand": "Müngersdorf",
+   "titel": "1. FC Köln – Eintracht Frankfurt",
+   "zusatz": "Fußball",
+   "beginn": "2027-02-27T15:30",
+   "dauer": 115,
+   "groesse": "XL",
+   "art": "Fußball",
+   "abgesagt": false,
+   "lat": 50.93351,
+   "lon": 6.87512
+  },
+  {
+   "ort": "LANXESS arena",
+   "stand": "Lanxess Arena",
+   "titel": "Zoi DVV-Pokalfinale",
+   "zusatz": "",
+   "beginn": "2027-02-27T17:00",
    "dauer": 165,
    "groesse": "XL",
    "art": "Konzert/Show",
