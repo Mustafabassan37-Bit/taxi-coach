@@ -1,5 +1,5 @@
 {
- "stand": "2027-01-01T11:43:41.742Z",
+ "stand": "2027-01-02T10:44:44.694Z",
  "quellen": [
   "https://www.lanxess-arena.de/events-tickets/eventkalender",
   "https://www.koelnmesse.de/aktuelle-termine/alle-messen/",
@@ -7,97 +7,6 @@
   "https://www.koeln.de/veranstaltungen/"
  ],
  "veranstaltungen": [
-  {
-   "ort": "Palastzelt Schanzenviertel",
-   "stand": "Schanzenstr.",
-   "titel": "Weihnachtscircus",
-   "zusatz": "",
-   "beginn": "2026-12-31T15:30",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Show",
-   "abgesagt": false,
-   "lat": 50.9678,
-   "lon": 7.0156
-  },
-  {
-   "ort": "Kölner Philharmonie",
-   "stand": "Philharmonie",
-   "titel": "Silvesterkonzert – Katrina Galka | WDR Sinfonieorchester | Stanislav Kochano",
-   "zusatz": "",
-   "beginn": "2026-12-31T18:00",
-   "dauer": 165,
-   "groesse": "L",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.94062,
-   "lon": 6.96082
-  },
-  {
-   "ort": "Schauspiel Köln",
-   "stand": "Schanzenstr.",
-   "titel": "In bester Lage",
-   "zusatz": "",
-   "beginn": "2026-12-31T19:00",
-   "dauer": 150,
-   "groesse": "M",
-   "art": "Theater",
-   "abgesagt": false,
-   "lat": 50.96644,
-   "lon": 7.01339
-  },
-  {
-   "ort": "Flora Köln",
-   "stand": "Zoo Bedarfs",
-   "titel": "Die Silvesterparty in der Flora by AfterJobParty",
-   "zusatz": "",
-   "beginn": "2026-12-31T21:00",
-   "dauer": 180,
-   "groesse": "M",
-   "art": "Veranstaltung",
-   "abgesagt": false,
-   "lat": 50.96018,
-   "lon": 6.97071
-  },
-  {
-   "ort": "Die Kantine",
-   "stand": "Kantine",
-   "titel": "Silvester 2027 – Ü40 Party präsentiert von Golden Beats",
-   "zusatz": "",
-   "beginn": "2026-12-31T21:00",
-   "dauer": 165,
-   "groesse": "M",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.99833,
-   "lon": 6.93699
-  },
-  {
-   "ort": "Gloria",
-   "stand": "Neumarkt",
-   "titel": "Retro Clash – Silvesterparty 2026",
-   "zusatz": "",
-   "beginn": "2026-12-31T22:00",
-   "dauer": 165,
-   "groesse": "M",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.93753,
-   "lon": 6.9449
-  },
-  {
-   "ort": "Gloria",
-   "stand": "Neumarkt",
-   "titel": "Retro Clash Silvesterparty Köln 2026",
-   "zusatz": "",
-   "beginn": "2026-12-31T22:00",
-   "dauer": 165,
-   "groesse": "M",
-   "art": "Konzert",
-   "abgesagt": false,
-   "lat": 50.93753,
-   "lon": 6.9449
-  },
   {
    "ort": "Kölner Philharmonie",
    "stand": "Philharmonie",
@@ -1464,6 +1373,19 @@
    "lon": 6.96082
   },
   {
+   "ort": "Galopprennbahn Weidenpesch",
+   "stand": "Scharnhorst",
+   "titel": "Flohmarkt an der Galopprennbahn",
+   "zusatz": "",
+   "beginn": "2027-01-16T08:00",
+   "dauer": 360,
+   "groesse": "M",
+   "art": "Markt",
+   "abgesagt": false,
+   "lat": 50.98137,
+   "lon": 6.95628
+  },
+  {
    "ort": "LANXESS arena",
    "stand": "Lanxess Arena",
    "titel": "Lachende PÄNZarena 2027",
@@ -1477,6 +1399,45 @@
    "lon": 6.98288
   },
   {
+   "ort": "Oper Köln",
+   "stand": "Tanzbrunnen",
+   "titel": "Wat e Thiater",
+   "zusatz": "",
+   "beginn": "2027-01-16T16:00",
+   "dauer": 180,
+   "groesse": "M",
+   "art": "Oper",
+   "abgesagt": false,
+   "lat": 50.94607,
+   "lon": 6.97351
+  },
+  {
+   "ort": "Schauspiel Köln im Depot",
+   "stand": "Schanzenstr.",
+   "titel": "Trotzdem Tanzen",
+   "zusatz": "",
+   "beginn": "2027-01-16T16:00",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.96644,
+   "lon": 7.01339
+  },
+  {
+   "ort": "E-Werk Köln",
+   "stand": "E-Werk",
+   "titel": "Stunksitzung 2027",
+   "zusatz": "",
+   "beginn": "2027-01-16T18:00",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.96962,
+   "lon": 7.0166
+  },
+  {
    "ort": "LANXESS arena",
    "stand": "Lanxess Arena",
    "titel": "Lachende Kölnarena 2027",
@@ -1488,6 +1449,58 @@
    "abgesagt": false,
    "lat": 50.9385,
    "lon": 6.98288
+  },
+  {
+   "ort": "Kölner Philharmonie",
+   "stand": "Philharmonie",
+   "titel": "WDR Sinfonieorchester | WDR Happy Hour – Prokofjew",
+   "zusatz": "",
+   "beginn": "2027-01-16T19:00",
+   "dauer": 165,
+   "groesse": "L",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.94062,
+   "lon": 6.96082
+  },
+  {
+   "ort": "Schauspiel Köln",
+   "stand": "Schanzenstr.",
+   "titel": "Tag und Nacht",
+   "zusatz": "",
+   "beginn": "2027-01-16T19:30",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.96644,
+   "lon": 7.01339
+  },
+  {
+   "ort": "Live Music Hall",
+   "stand": "Helios",
+   "titel": "70 Jahre Bravo Köln – Die grösste Party",
+   "zusatz": "",
+   "beginn": "2027-01-16T20:00",
+   "dauer": 165,
+   "groesse": "M",
+   "art": "Konzert",
+   "abgesagt": false,
+   "lat": 50.94932,
+   "lon": 6.90948
+  },
+  {
+   "ort": "Schauspiel Köln",
+   "stand": "Schanzenstr.",
+   "titel": "Hundert",
+   "zusatz": "",
+   "beginn": "2027-01-16T20:00",
+   "dauer": 150,
+   "groesse": "M",
+   "art": "Theater",
+   "abgesagt": false,
+   "lat": 50.96644,
+   "lon": 7.01339
   },
   {
    "ort": "LANXESS arena",
